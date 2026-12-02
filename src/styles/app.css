@@ -3378,3 +3378,135 @@
 .onb-panel {
   min-width: 0;
 }
+
+/* Account chips in the transaction form */
+.acc-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 6px;
+}
+.acc-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 10px 7px 7px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  text-align: left;
+  color: var(--text-2);
+  transition: border-color var(--t-hover), background-color var(--t-hover), transform var(--t-press) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.acc-chip:active {
+  transform: scale(calc(1 - 0.03 * var(--pop)));
+}
+.acc-chip.is-active {
+  border-color: var(--accent, var(--text));
+  background: var(--fill-press);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--accent, var(--text));
+}
+.acc-chip-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.acc-chip-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.acc-chip small {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.date-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip.is-active {
+  border-color: var(--accent, var(--text));
+  color: var(--text);
+  background: var(--fill-press);
+}
+.date-pick {
+  position: relative;
+  cursor: pointer;
+}
+.date-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+
+/* Quick actions on account cards */
+.acc-card {
+  cursor: pointer;
+}
+.acc-quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: -4px;
+}
+.acc-quick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--fill-hover);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 560;
+  transition: background-color var(--t-hover), color var(--t-hover), transform var(--t-press) var(--ease-out);
+}
+.acc-quick-btn:hover {
+  color: var(--text);
+  background: var(--fill-press);
+}
+.acc-quick-btn:active {
+  transform: scale(calc(1 - 0.05 * var(--pop)));
+}
+.acc-quick-btn.is-in svg,
+.big-action.is-in svg {
+  color: var(--pos);
+}
+.acc-quick-btn.is-out svg,
+.big-action.is-out svg {
+  color: var(--neg);
+}
+.acc-actions-big {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.big-action {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 14px 6px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background-color var(--t-hover), transform var(--t-press) var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.big-action:hover {
+  background: var(--fill-hover);
+}
+.big-action:active {
+  transform: scale(calc(1 - 0.05 * var(--pop)));
+}

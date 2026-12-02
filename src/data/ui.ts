@@ -4,7 +4,7 @@ import { useApp } from './store';
 
 /** Transient UI state: open sheets, selected period. Not persisted. */
 export interface UIState {
-  txForm: { open: boolean; editId?: ID; preset?: { type?: TxType; accountId?: ID; refundOf?: ID; billId?: ID; debtId?: ID; categoryId?: ID; amount?: number } };
+  txForm: { open: boolean; editId?: ID; preset?: { type?: TxType; accountId?: ID; toAccountId?: ID; refundOf?: ID; billId?: ID; debtId?: ID; categoryId?: ID; amount?: number } };
   txDetail: ID | null;
   palette: boolean;
   /** A date inside the selected budget period. */

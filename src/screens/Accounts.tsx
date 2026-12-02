@@ -21,7 +21,7 @@ import { commit, del, now, put, uid, updateSettings, useApp } from '../data/stor
 import { openTxForm, usePeriod } from '../data/ui';
 import { navigate, useRoute } from '../lib/hooks';
 import { LineChart, Spark } from '../ui/charts';
-import { ACCOUNT_ICON } from '../ui/icons';
+import { ACCOUNT_ICON, Icon } from '../ui/icons';
 import { ACCOUNT_COLOR } from '../ui/colors';
 import { Menu, Sheet, useConfirm, useMenu } from '../ui/overlay';
 import { Badge, Button, Card, Empty, Field, Glyph, IconButton, Money, MoneyInput, PageHeader, Progress, SectionHead, Stat, TextInput, cx } from '../ui/primitives';
@@ -48,6 +48,7 @@ export function Accounts() {
 function AccountList({ onNew, sheet, closeSheet }: { onNew: () => void; sheet: { open: boolean; id?: string }; closeSheet: () => void }) {
   const ledger = useApp((s) => s.ledger);
   const [showArchived, setShowArchived] = useState(false);
+  const [updating, setUpdating] = useState<Account | null>(null);
   const t0 = today();
   const bal = useMemo(() => balances(ledger), [ledger]);
   const nw = useMemo(() => netWorth(ledger), [ledger]);
@@ -108,7 +109,15 @@ function AccountList({ onNew, sheet, closeSheet }: { onNew: () => void; sheet: {
                   const b = bal.get(a.id) ?? 0;
                   const cs = a.type === 'credit' ? creditStatus(a, b) : null;
                   return (
-                    <a key={a.id} href={`#/accounts/${a.id}`} className={cx('card mat-solid acc-card', a.archived && 'is-muted')}>
+                    <div
+                      key={a.id}
+                      role="link"
+                      tabIndex={0}
+                      aria-label={`${a.name} details`}
+                      onClick={() => navigate(`/accounts/${a.id}`)}
+                      onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && navigate(`/accounts/${a.id}`)}
+                      className={cx('card mat-solid acc-card', a.archived && 'is-muted')}
+                    >
                       <div className="acc-card-top">
                         <Glyph icon={ACCOUNT_ICON[a.type]} color={ACCOUNT_COLOR[a.type]} />
                         <span className="acc-card-name">
@@ -139,7 +148,8 @@ function AccountList({ onNew, sheet, closeSheet }: { onNew: () => void; sheet: {
                           </span>
                         </div>
                       )}
-                    </a>
+                      {!a.archived && <QuickActions account={a} onUpdate={() => setUpdating(a)} />}
+                    </div>
                   );
                 })}
               </div>
@@ -153,6 +163,32 @@ function AccountList({ onNew, sheet, closeSheet }: { onNew: () => void; sheet: {
         </>
       )}
       <AccountSheet open={sheet.open} id={sheet.id} onClose={closeSheet} />
+      <UpdateBalanceSheet open={!!updating} account={updating ?? undefined} onClose={() => setUpdating(null)} />
+    </div>
+  );
+}
+
+/** One-tap actions on an account: money in, spent, update balance. */
+function QuickActions({ account, onUpdate }: { account: Account; onUpdate: () => void }) {
+  const stop = (fn: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    fn();
+  };
+  const card = account.type === 'credit';
+  return (
+    <div className="acc-quick" onKeyDown={(e) => e.stopPropagation()}>
+      <button type="button" className="acc-quick-btn is-in" onClick={stop(() => openTxForm(card ? { type: 'transfer', toAccountId: account.id } : { type: 'income', accountId: account.id }))}>
+        <Icon name="plus" size={15} />
+        {card ? 'Pay card' : 'Money in'}
+      </button>
+      <button type="button" className="acc-quick-btn is-out" onClick={stop(() => openTxForm({ type: 'expense', accountId: account.id }))}>
+        <Icon name="minus" size={15} />
+        Spent
+      </button>
+      <button type="button" className="acc-quick-btn" onClick={stop(onUpdate)}>
+        <Icon name="scale" size={15} />
+        Update
+      </button>
     </div>
   );
 }
@@ -228,16 +264,8 @@ function AccountDetail({ id, onEdit, sheet, closeSheet }: { id: string; onEdit: 
         }
         actions={
           <>
-            {cs && cs.owed > 0 && (
-              <Button variant="secondary" icon="swap" onClick={() => openTxForm({ type: 'transfer', amount: cs.owed })}>
-                Pay card
-              </Button>
-            )}
             <Button variant="secondary" icon="scale" onClick={() => setUpdating(true)}>
               Update balance
-            </Button>
-            <Button variant="primary" icon="plus" onClick={() => openTxForm({ accountId: a.id })}>
-              Add
             </Button>
             <IconButton icon="more" label="Account actions" variant="secondary" onClick={(e) => m.openFrom(e.currentTarget)} />
           </>
@@ -271,6 +299,31 @@ function AccountDetail({ id, onEdit, sheet, closeSheet }: { id: string; onEdit: 
         <div className="hero-chart">
           <LineChart label={`${a.name} balance, last 90 days`} height={110} series={[{ name: 'Balance', points: data.series, style: 'accent', area: true }]} />
         </div>
+      </section>
+      <section className="acc-actions-big">
+        {cs ? (
+          <button type="button" className="big-action is-in" onClick={() => openTxForm({ type: 'transfer', toAccountId: a.id, amount: cs.owed || undefined })}>
+            <Icon name="swap" size={20} />
+            <span>Pay card</span>
+          </button>
+        ) : (
+          <button type="button" className="big-action is-in" onClick={() => openTxForm({ type: 'income', accountId: a.id })}>
+            <Icon name="plus" size={20} />
+            <span>Money in</span>
+          </button>
+        )}
+        <button type="button" className="big-action is-out" onClick={() => openTxForm({ type: 'expense', accountId: a.id })}>
+          <Icon name="minus" size={20} />
+          <span>Spent</span>
+        </button>
+        <button type="button" className="big-action" onClick={() => openTxForm({ type: 'transfer', accountId: a.id })}>
+          <Icon name="swap" size={20} />
+          <span>Move</span>
+        </button>
+        <button type="button" className="big-action" onClick={() => setUpdating(true)}>
+          <Icon name="scale" size={20} />
+          <span>Update</span>
+        </button>
       </section>
       {cs && <p className="form-note">Purchases on this card are spending. Paying the bill from a bank or wallet is a transfer, so it's never counted twice.</p>}
       <section className="card mat-solid stat-row">

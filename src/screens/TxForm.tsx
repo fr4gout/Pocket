@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  GROUP_LABEL,
-  GROUP_OF,
+  addDays,
   formatMoney,
   balances,
   suggestedFee,
@@ -12,6 +11,7 @@ import {
   sortTx,
   today,
   validateTransaction,
+  type Account,
   type Minor,
   type Receipt,
   type Transaction,
@@ -24,14 +24,63 @@ import { systemCategory } from './Check';
 import { Icon } from '../ui/icons';
 import { categoryColor } from '../ui/colors';
 import { Sheet } from '../ui/overlay';
-import { Button, Field, MoneyInput, NativeSelect, Segmented, TextInput, cx, withCur } from '../ui/primitives';
+import { Button, Field, Glyph, MoneyInput, NativeSelect, Segmented, TextInput, cx, withCur } from '../ui/primitives';
+import { ACCOUNT_ICON } from '../ui/icons';
+import { ACCOUNT_COLOR } from '../ui/colors';
 
 const TYPES: { value: TxType; label: string }[] = [
-  { value: 'expense', label: 'Expense' },
-  { value: 'income', label: 'Income' },
+  { value: 'expense', label: 'Spent' },
+  { value: 'income', label: 'Got money' },
   { value: 'transfer', label: 'Transfer' },
   { value: 'refund', label: 'Refund' },
 ];
+
+/** Accounts as tappable chips with their balance — faster than a dropdown on a phone. */
+function AccountChips({ accounts, value, onChange, bal, hidden, label }: { accounts: Account[]; value: string; onChange: (id: string) => void; bal: Map<string, number>; hidden: boolean; label: string }) {
+  if (!accounts.length) return <p className="muted-note">Add an account first.</p>;
+  return (
+    <div className="acc-chips" role="radiogroup" aria-label={label}>
+      {accounts.map((a) => {
+        const b = bal.get(a.id) ?? 0;
+        return (
+          <button key={a.id} type="button" role="radio" aria-checked={value === a.id} className={cx('acc-chip', value === a.id && 'is-active')} onClick={() => onChange(a.id)}>
+            <Glyph icon={ACCOUNT_ICON[a.type]} size="sm" color={ACCOUNT_COLOR[a.type]} />
+            <span className="acc-chip-text">
+              <span className="acc-chip-name">{a.name}</span>
+              <small className="num">{hidden ? '••••' : withCur(formatMoney(a.type === 'credit' ? -b : b))}{a.type === 'credit' ? ' owed' : ''}</small>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Today / Yesterday / any date. */
+function DateChips({ value, onChange }: { value: string; onChange: (d: string) => void }) {
+  const t0 = today();
+  const y = addDays(t0, -1);
+  const y2 = addDays(t0, -2);
+  const other = value !== t0 && value !== y && value !== y2;
+  return (
+    <div className="date-chips">
+      {[
+        [t0, 'Today'],
+        [y, 'Yesterday'],
+        [y2, '2 days ago'],
+      ].map(([d, l]) => (
+        <button key={d} type="button" className={cx('chip', value === d && 'is-active')} aria-pressed={value === d} onClick={() => onChange(d)}>
+          {l}
+        </button>
+      ))}
+      <label className={cx('chip date-pick', other && 'is-active')}>
+        <Icon name="calendar" size={14} />
+        <span>{other ? fmtDate(value) : 'Pick date'}</span>
+        <input type="date" aria-label="Date" value={value} max="2100-12-31" onChange={(e) => e.target.value && onChange(e.target.value)} />
+      </label>
+    </div>
+  );
+}
 
 const MAX_RECEIPT = 1_500_000;
 
@@ -75,9 +124,6 @@ export function TxFormSheet() {
   const accounts = ledger.accounts.filter((a) => !a.archived || a.id === editing?.accountId || a.id === editing?.toAccountId);
   const bal = useMemo(() => balances(ledger), [ledger]);
   const hideAmounts = useApp((s) => s.settings.hideAmounts);
-  // Show each account's balance in the picker so you can see where money is before choosing.
-  const accLabel = (a: { id: string; name: string; type: string }) =>
-    hideAmounts ? a.name : `${a.name} · ${formatMoney(a.type === 'credit' ? -(bal.get(a.id) ?? 0) : bal.get(a.id) ?? 0)}${a.type === 'credit' ? ' owed' : ''}`;
   const lastAccount = useMemo(() => sortTx(ledger.transactions)[0]?.accountId, [ledger.transactions]);
 
   const [type, setType] = useState<TxType>('expense');
@@ -106,7 +152,7 @@ export function TxFormSheet() {
     setAmount(e?.amount ?? p.amount ?? null);
     const defAcc = p.accountId ?? lastAccount ?? accounts[0]?.id ?? '';
     setAccountId(e?.accountId ?? defAcc);
-    setToAccountId(e?.toAccountId ?? '');
+    setToAccountId(e?.toAccountId ?? p.toAccountId ?? '');
     setCategoryId(e?.categoryId ?? p.categoryId ?? '');
     setDate(e?.date ?? today());
     setDescription(e?.description ?? '');
@@ -146,6 +192,10 @@ export function TxFormSheet() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.open, form.editId]);
 
+  useEffect(() => {
+    if (toAccountId && toAccountId === accountId) setToAccountId('');
+  }, [accountId, toAccountId]);
+
   // Suggest the usual cash-out charge (bKash/Nagad/Rocket → Cash) until the user edits it.
   const fromAcc = ledger.accounts.find((a) => a.id === accountId);
   const toAcc = ledger.accounts.find((a) => a.id === toAccountId);
@@ -156,7 +206,10 @@ export function TxFormSheet() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, accountId, toAccountId, amount, feeTouched]);
 
-  const cats = ledger.categories.filter((c) => c.kind === (type === 'income' ? 'income' : 'expense') && (!c.archived || c.id === categoryId));
+  // "Untracked" categories are filled by balance checks; keep them out of the way unless already chosen.
+  const cats = ledger.categories.filter(
+    (c) => c.kind === (type === 'income' ? 'income' : 'expense') && (!c.archived || c.id === categoryId) && (!/^Untracked( income)?$/.test(c.name) || c.id === categoryId),
+  );
   const refundables = useMemo(
     () =>
       sortTx(ledger.transactions)
@@ -225,7 +278,7 @@ export function TxFormSheet() {
     }
   };
 
-  const title = editing ? 'Edit transaction' : 'New transaction';
+  const title = editing ? 'Edit transaction' : { expense: 'Add spending', income: 'Add money received', transfer: 'Move money', refund: 'Add a refund' }[type];
   const origin = type === 'refund' && refundOf ? ledger.transactions.find((t) => t.id === refundOf) : undefined;
 
   return (
@@ -278,55 +331,35 @@ export function TxFormSheet() {
           </Field>
         )}
 
-        <div className="txf-row">
-          <Field label={type === 'transfer' ? 'From' : type === 'income' || type === 'refund' ? 'To account' : 'Account'} error={errors.accountId}>
-            <NativeSelect
-              value={accountId}
-              onChange={setAccountId}
-              placeholder="Choose account"
-              invalid={!!errors.accountId}
-              options={accounts.map((a) => ({ value: a.id, label: accLabel(a), group: GROUP_LABEL[GROUP_OF[a.type]] }))}
-            />
-          </Field>
-          {type === 'transfer' ? (
+        <Field label={type === 'transfer' ? 'From' : type === 'income' ? 'Which account did it go into?' : type === 'refund' ? 'Back into' : 'Paid from'} error={errors.accountId}>
+          <AccountChips accounts={accounts} value={accountId} onChange={setAccountId} bal={bal} hidden={hideAmounts} label="Account" />
+        </Field>
+        {type === 'transfer' && (
+          <>
             <Field label="To" error={errors.toAccountId}>
-              <NativeSelect
-                value={toAccountId}
-                onChange={setToAccountId}
-                placeholder="Choose account"
-                invalid={!!errors.toAccountId}
-                options={accounts.filter((a) => a.id !== accountId).map((a) => ({ value: a.id, label: accLabel(a), group: GROUP_LABEL[GROUP_OF[a.type]] }))}
-              />
+              <AccountChips accounts={accounts.filter((a) => a.id !== accountId)} value={toAccountId} onChange={setToAccountId} bal={bal} hidden={hideAmounts} label="To account" />
             </Field>
-          ) : (
-            <Field label="Date" error={errors.date}>
-              <TextInput type="date" value={date} onChange={(e) => setDate(e.target.value)} max="2100-12-31" />
+            <p className="txf-note">
+              <Icon name="swap" size={14} /> Moving money between your own accounts (e.g. bank → cash, bKash cash-out) is never counted as income or spending. Paying a credit card bill is a move to the card.
+            </p>
+          </>
+        )}
+        <div className="txf-row">
+          <Field label="When" error={errors.date}>
+            <DateChips value={date} onChange={setDate} />
+          </Field>
+          {type === 'transfer' && !editing && (
+            <Field label="Fee / charge" optional hint="Cash-out or bank charge · counted as spending">
+              <MoneyInput
+                value={fee}
+                onChange={(v) => {
+                  setFee(v);
+                  setFeeTouched(true);
+                }}
+              />
             </Field>
           )}
         </div>
-        {type === 'transfer' && (
-          <>
-            <p className="txf-note">
-              <Icon name="swap" size={14} /> Transfers move money between your accounts. They are never counted as income or spending. Paying a credit card bill is a transfer to the card.
-            </p>
-            <div className="txf-row">
-              <Field label="Date" error={errors.date}>
-                <TextInput type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-              </Field>
-              {!editing && (
-                <Field label="Fee / charge" optional hint="Cash-out or bank charge · counted as spending">
-                  <MoneyInput
-                    value={fee}
-                    onChange={(v) => {
-                      setFee(v);
-                      setFeeTouched(true);
-                    }}
-                  />
-                </Field>
-              )}
-            </div>
-          </>
-        )}
 
         {(type === 'income' || type === 'expense') && (
           <Field label="Category" error={errors.categoryId} optional>
