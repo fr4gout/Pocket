@@ -36,8 +36,10 @@
 .page > .page-header {
   margin-bottom: var(--s-1);
 }
-.page.narrow {
+.page.narrow > * {
+  /* Same left edge as every other page; just a shorter line length */
   max-width: 760px;
+  width: 100%;
 }
 
 /* Sidebar */
@@ -97,7 +99,7 @@
   border-radius: var(--r-sm);
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.05));
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px -8px rgba(0, 0, 0, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 14px rgba(0, 0, 0, 0.18);
   transition: transform 260ms var(--ease-out), height 260ms var(--ease-out), opacity 160ms;
   pointer-events: none;
   opacity: 0;
@@ -485,10 +487,10 @@
   border-radius: var(--r-lg);
   background: var(--hero-bg);
   border: 1px solid var(--card-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), var(--card-shadow), 0 40px 80px -40px rgba(0, 0, 0, 0.8);
+  box-shadow: var(--card-shadow);
 }
 [data-theme='light'] .hero {
-  box-shadow: inset 0 1px 0 #fff, var(--card-shadow);
+  box-shadow: var(--card-shadow);
 }
 /* Fine lit rim along the top edge, like light catching a machined edge */
 .hero::before {
@@ -547,8 +549,6 @@
   background: rgba(255, 255, 255, 0.045);
   border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
 }
 [data-theme='light'] .hero-sub > span {
   background: rgba(0, 0, 0, 0.03);
@@ -1358,12 +1358,7 @@
   line-height: 1.45;
 }
 .plan-left.tex-grain::after {
-  mix-blend-mode: multiply;
-  opacity: 0.08;
-}
-[data-theme='light'] .plan-left.tex-grain::after {
-  mix-blend-mode: screen;
-  opacity: 0.1;
+  opacity: 0.06;
 }
 .inline-money {
   display: inline-flex;
@@ -2444,7 +2439,7 @@
 [data-theme='light'] .nav-indicator {
   background: #fff;
   border-color: rgba(0, 0, 0, 0.07);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 14px -8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 1px 3px rgba(17, 17, 17, 0.04), 0 4px 14px rgba(17, 17, 17, 0.05);
 }
 
 /* Section titles in cards get a hair more presence */
@@ -2486,7 +2481,7 @@
 }
 .plan-left {
   background: radial-gradient(400px 220px at 0% 0%, #ffffff, #ededed 70%);
-  box-shadow: inset 0 1px 0 #fff, 0 24px 50px -24px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18), 0 24px 60px rgba(0, 0, 0, 0.22);
 }
 [data-theme='light'] .plan-left {
   background: radial-gradient(400px 220px at 0% 0%, #2a2a2a, #090909 70%);
@@ -2637,3 +2632,84 @@
   color: var(--text);
 }
 .is-neg { color: var(--neg); }
+
+/* ═══════════ Mobile alignment pass ═══════════ */
+@media (max-width: 760px) {
+  /* Title left, primary action top-right; extra actions drop to their own row */
+  .page-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 12px;
+  }
+  .page-header-main {
+    min-width: 0;
+  }
+  .page-actions {
+    justify-content: flex-end;
+  }
+  .page-actions:has(> :nth-child(2)) {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .page-actions .segmented {
+    flex: 1 1 auto;
+  }
+  /* Transaction filters: two selects side by side, range switch full width */
+  .toolbar-selects {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .toolbar-selects .segmented {
+    grid-column: 1 / -1;
+    display: flex;
+  }
+  .toolbar > .segmented {
+    width: 100%;
+    display: flex;
+  }
+}
+@media (max-width: 760px) {
+  .list-meta {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
+}
+@media (max-width: 1180px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .split-side {
+    position: static;
+  }
+}
+
+/* ═══════════ Rendering performance ═══════════
+   Cards lay out and paint independently; cards outside the viewport are skipped
+   entirely (their last size is remembered, so scroll position never jumps). */
+.card,
+.hero,
+.plan-card,
+.acc-card,
+.goal-card {
+  contain: layout style;
+}
+.page > .card,
+.ov-grid > .card,
+.plan-col > .plan-card,
+.tx-group,
+.acc-group,
+.goal-grid > .goal-card,
+.two-col > .card,
+.stack > .card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+/* Hero lighting is drawn at a fixed size so resizing doesn't repaint the whole gradient */
+.hero {
+  background-size: 1400px 420px, 1400px 420px, 100% 100%;
+  background-repeat: no-repeat;
+}

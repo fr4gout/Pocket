@@ -76,7 +76,7 @@ function Sidebar({ path }: { path: string }) {
   }, [path]);
 
   return (
-    <aside className="sidebar mat-subtle">
+    <aside className="sidebar">
       <div className="sidebar-brand">
         <Lockup size={26} />
       </div>

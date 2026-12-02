@@ -51,12 +51,12 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 40%);
 }
 
-/* Promote glass to its own layer so the blur composites cleanly (no rectangular artifacts). */
+/* Isolate glass so its blur composites cleanly; no forced GPU layers (they cost memory and
+   make window drag/resize repaint slower in WebView2). */
 .mat-glass,
 .mat-elevated,
 .mat-subtle {
   isolation: isolate;
-  transform: translateZ(0);
 }
 
 /* Fallbacks */
@@ -97,10 +97,7 @@
   opacity: var(--noise-opacity);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 180px 180px;
-  mix-blend-mode: overlay;
-}
-[data-theme='light'] .tex-grain::after {
-  mix-blend-mode: multiply;
+  /* Plain low-opacity grain — blend modes force a full re-composite on every frame. */
 }
 
 /* Monogram texture for branded surfaces (reports, backup) */
@@ -110,8 +107,35 @@
 }
 
 /* Ambient page illumination (static, never animated behind data) */
+/* Ambient glow: a fixed-size layer anchored top-left. Its pixels don't change when the
+   window is resized, so resizing/dragging only paints the newly exposed strip. */
 .ambient {
+  position: relative;
+  isolation: isolate;
+}
+.ambient::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1600px;
+  height: 900px;
   background-image: var(--page-glow);
   background-repeat: no-repeat;
-  background-size: 100% 900px;
+  pointer-events: none;
+  z-index: -1;
+  contain: strict;
+}
+
+/* Low-power mode (auto on weaker Android phones, or Settings → Glass effects → Solid):
+   flat surfaces, no shadows or gradients, so scrolling stays smooth. */
+[data-effects='reduced'] .mat-solid,
+[data-effects='reduced'] .hero,
+[data-effects='reduced'] .ov-stats .stat {
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+[data-effects='reduced'] .ambient::before,
+[data-effects='reduced'] .tex-grain::after {
+  display: none;
 }

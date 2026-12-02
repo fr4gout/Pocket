@@ -242,7 +242,7 @@ export function BackupScreen() {
   return (
     <div className="page">
       <PageHeader title="Backup & restore" sub="Encrypted backups you control. Nothing is uploaded anywhere." />
-      <section className="backup-cover tex-grain tex-monogram">
+      <section className="backup-cover tex-grain">
         <Symbol size={36} />
         <div>
           <h2>Encrypted backup</h2>

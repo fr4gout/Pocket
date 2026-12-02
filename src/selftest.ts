@@ -21,6 +21,15 @@ export async function selftestEnabled(): Promise<boolean> {
 
 export const log = (line: string) => invoke('selftest_log', { line }).catch(() => {});
 
+/** Key-order-independent comparison (SQLite returns columns in table order). */
+function canon(v: unknown): string {
+  if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+  if (v && typeof v === 'object') {
+    return '{' + Object.keys(v as object).filter((k) => (v as any)[k] !== undefined).sort().map((k) => JSON.stringify(k) + ':' + canon((v as any)[k])).join(',') + '}';
+  }
+  return JSON.stringify(v);
+}
+
 function check(cond: unknown, msg: string) {
   if (!cond) throw new Error('FAILED: ' + msg);
 }
@@ -39,7 +48,12 @@ export async function runStorageSelftest(repo: Repo): Promise<boolean> {
     check(back.ledger.accounts.length === ledger.accounts.length, 'accounts round-trip');
     check(back.settings.name === 'CI', 'settings round-trip');
     const t = ledger.transactions[0];
-    check(JSON.stringify(back.ledger.transactions.find((x) => x.id === t.id)) === JSON.stringify(t), 'transaction fields identical after round-trip');
+    for (const kind of ['accounts', 'categories', 'transactions', 'budgets', 'bills', 'goals', 'goalEntries', 'debts'] as const) {
+      const a = [...(ledger[kind] as { id: string }[])].sort((x, y) => (x.id < y.id ? -1 : 1));
+      const z = [...(back.ledger[kind] as { id: string }[])].sort((x, y) => (x.id < y.id ? -1 : 1));
+      check(canon(a) === canon(z), `${kind} identical after round-trip`);
+    }
+    void t;
     await log('OK round-trip ' + back.ledger.transactions.length + ' transactions');
 
     // Atomic commit: a batch with a dangling reference must be rejected entirely.

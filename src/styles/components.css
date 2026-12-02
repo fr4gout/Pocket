@@ -1379,3 +1379,9 @@ input[type='date']::-webkit-calendar-picker-indicator {
 .checkbox:checked::after {
   border-color: #fff;
 }
+/* Tooltips follow the pointer every frame: solid surface, no live blur */
+.chart-tip {
+  background: var(--surface-float);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2);
+}

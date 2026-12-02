@@ -11,10 +11,18 @@ function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] 
   const [w, setW] = useState(0);
   useLayoutEffect(() => {
     if (!ref.current) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.round(e.contentRect.width)));
+    let raf = 0;
+    const ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e.contentRect.width);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setW((prev) => (prev === w ? prev : w)));
+    });
     ro.observe(ref.current);
     setW(ref.current.clientWidth);
-    return () => ro.disconnect();
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
   }, []);
   return [ref, w];
 }
@@ -140,7 +148,7 @@ export function LineChart({ series, height = 220, label, xFormat = 'day' }: { se
         </svg>
       )}
       {hover != null && base[hover] && (
-        <div className="chart-tip mat-glass" style={{ left: Math.min(Math.max(x(hover), 70), width - 70) }}>
+        <div className="chart-tip" style={{ left: Math.min(Math.max(x(hover), 70), width - 70) }}>
           <div className="chart-tip-date">{fmtDate(base[hover].date, 'long')}</div>
           {series.map((s) =>
             s.points[hover] ? (
@@ -253,7 +261,7 @@ export function FlowBars({ data, height = 220, label }: { data: { date: string; 
         </svg>
       )}
       {hover != null && data[hover] && (
-        <div className="chart-tip mat-glass" style={{ left: Math.min(Math.max(pad.l + slot * hover + slot / 2, 80), width - 80) }}>
+        <div className="chart-tip" style={{ left: Math.min(Math.max(pad.l + slot * hover + slot / 2, 80), width - 80) }}>
           <div className="chart-tip-date">
             {MON[fromISO(data[hover].date).getMonth()]} {fromISO(data[hover].date).getFullYear()}
           </div>

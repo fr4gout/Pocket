@@ -101,6 +101,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: desktop-screenshots, path: 'shots/*', if-no-files-found: warn }
+      - name: Publish screenshots to the ci-shots-desktop branch (for review)
+        if: always() && startsWith(github.ref, 'refs/heads/ci/')
+        run: |
+          [ -d shots ] || exit 0
+          cd shots
+          git init -q -b ci-shots-desktop && git add -A
+          git -c user.name=ci -c user.email=ci@local commit -q -m "screenshots ${{ github.sha }}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-shots-desktop
+
 
   android:
     name: Android (.apk)
@@ -182,6 +191,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: android-screenshots, path: 'shots/*', if-no-files-found: warn }
+      - name: Publish screenshots to the ci-shots-android branch (for review)
+        if: always() && startsWith(github.ref, 'refs/heads/ci/')
+        run: |
+          [ -d shots ] || exit 0
+          cd shots
+          git init -q -b ci-shots-android && git add -A
+          git -c user.name=ci -c user.email=ci@local commit -q -m "screenshots ${{ github.sha }}"
+          git push -f -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-shots-android
+
 
   release:
     name: Publish GitHub Release
