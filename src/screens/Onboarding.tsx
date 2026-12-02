@@ -4,6 +4,7 @@ import { defaultSettings } from '../data/repo';
 import { sampleLedger, starterLedger } from '../data/seed';
 import { createVault, now, uid, unlock, unlockBiometric, useApp } from '../data/store';
 import { Lockup, Symbol } from '../ui/brand';
+import { BANKISH, BankList } from '../data/banks';
 import { ACCOUNT_ICON, Icon } from '../ui/icons';
 import { ACCOUNT_COLOR } from '../ui/colors';
 import { Button, Field, Glyph, MoneyInput, TextInput, cx, withCur } from '../ui/primitives';
@@ -28,6 +29,7 @@ const QUICK: { type: AccountType; name: string }[] = [
 
 let draftKey = 0;
 const newDraft = (type: AccountType, existing: Draft[]): Draft => {
+  if (BANKISH.has(type)) return { key: `d${++draftKey}`, type, name: '', balance: null };
   const base = QUICK.find((q) => q.type === type)?.name ?? ACCOUNT_TYPE_LABEL[type];
   const taken = new Set(existing.map((d) => d.name.trim().toLowerCase()));
   let name = base;
@@ -47,13 +49,19 @@ export function Onboarding() {
   const [name, setName] = useState('');
   const [drafts, setDrafts] = useState<Draft[]>(() => [newDraft('cash', [])]);
   const [accErr, setAccErr] = useState('');
-  const addDraft = (type: AccountType) => setDrafts((d) => [...d, newDraft(type, d)]);
+  const [focusKey, setFocusKey] = useState('');
+  const addDraft = (type: AccountType) => {
+    const n = newDraft(type, drafts);
+    // Banks need a name: jump straight into the name field.
+    if (BANKISH.has(type)) setFocusKey(n.key);
+    setDrafts([...drafts, n]);
+  };
   const patchDraft = (key: string, patch: Partial<Draft>) => setDrafts((d) => d.map((x) => (x.key === key ? { ...x, ...patch } : x)));
   const removeDraft = (key: string) => setDrafts((d) => d.filter((x) => x.key !== key));
   const draftTotal = drafts.reduce((sum, d) => sum + (d.type === 'credit' ? -(d.balance ?? 0) : d.balance ?? 0), 0);
   const checkAccounts = () => {
     if (sample) return true;
-    const names = drafts.map((d) => (d.name.trim() || ACCOUNT_TYPE_LABEL[d.type]).toLowerCase());
+    const names = drafts.map((d) => d.name.trim().toLowerCase()).filter(Boolean);
     const dup = names.find((n, i) => names.indexOf(n) !== i);
     if (dup) {
       setAccErr(`Two accounts are named "${dup}". Give each a different name, e.g. "DBBL" and "City Bank".`);
@@ -86,13 +94,21 @@ export function Onboarding() {
       const ledger = sample ? sampleLedger() : starterLedger();
       const checkedAt: Record<string, string> = {};
       if (!sample) {
+        const used = new Set<string>();
+        const nameOf = (d: Draft) => {
+          let n = d.name.trim() || ACCOUNT_TYPE_LABEL[d.type];
+          const base = n;
+          for (let k = 2; used.has(n.toLowerCase()); k++) n = `${base} ${k}`;
+          used.add(n.toLowerCase());
+          return n;
+        };
         drafts.forEach((d, i) => {
           const id = uid();
           // Balances typed today count as checked today.
           checkedAt[id] = now();
           ledger.accounts.push({
             id,
-            name: (d.name.trim() || ACCOUNT_TYPE_LABEL[d.type]).slice(0, 40),
+            name: nameOf(d).slice(0, 40),
             type: d.type,
             openingBalance: d.type === 'credit' ? -(d.balance ?? 0) : d.balance ?? 0,
             archived: false,
@@ -174,10 +190,12 @@ export function Onboarding() {
                           aria-label={`${ACCOUNT_TYPE_LABEL[d.type]} account name`}
                           value={d.name}
                           maxLength={40}
-                          placeholder={ACCOUNT_TYPE_LABEL[d.type]}
+                          list={BANKISH.has(d.type) ? 'bd-banks' : undefined}
+                          autoFocus={d.key === focusKey}
+                          placeholder={d.type === 'bank' ? 'Bank name, e.g. DBBL' : d.type === 'savings' ? 'e.g. BRAC Bank DPS' : d.type === 'credit' ? 'Card, e.g. City Bank Amex' : ACCOUNT_TYPE_LABEL[d.type]}
                           onChange={(e) => patchDraft(d.key, { name: e.target.value })}
                         />
-                        <small>{d.type === 'credit' ? 'Credit card · amount owed' : GROUP_LABEL[GROUP_OF[d.type]]}</small>
+                        <small>{d.type === 'credit' ? 'Credit card · amount owed' : d.type === 'bank' ? 'Bank · tap to type or pick a bank' : GROUP_LABEL[GROUP_OF[d.type]]}</small>
                       </div>
                       <div className="onb-acc-bal">
                         <MoneyInput value={d.balance} onChange={(v) => patchDraft(d.key, { balance: v })} placeholder={d.type === 'credit' ? 'Owed' : '0'} />
@@ -189,6 +207,7 @@ export function Onboarding() {
                   ))}
                   {drafts.length === 0 && <p className="onb-empty">No accounts yet — tap one below. You can also add them later.</p>}
                 </div>
+                <BankList />
                 <div className="onb-quick" role="group" aria-label="Add an account">
                   {QUICK.map((q) => (
                     <button key={q.type} type="button" className="chip" onClick={() => addDraft(q.type)}>

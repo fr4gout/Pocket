@@ -26,6 +26,7 @@ import { ACCOUNT_COLOR } from '../ui/colors';
 import { Menu, Sheet, useConfirm, useMenu } from '../ui/overlay';
 import { Badge, Button, Card, Empty, Field, Glyph, IconButton, Money, MoneyInput, PageHeader, Progress, SectionHead, Stat, TextInput, cx } from '../ui/primitives';
 import { TxRow } from './Transactions';
+import { BANKISH, BankList } from '../data/banks';
 import { CheckNudge, UpdateBalanceSheet, checkAge, checkLabel, CHECK_EVERY } from './Check';
 
 const TYPES = Object.keys(ACCOUNT_TYPE_LABEL) as AccountType[];
@@ -386,9 +387,17 @@ export function AccountSheet({ open, id, onClose }: { open: boolean; id?: string
             ))}
           </div>
         </Field>
-        <Field label="Name" error={errors.name}>
-          <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder={type === 'bkash' ? 'bKash personal' : type === 'credit' ? 'e.g. City Bank Amex' : 'e.g. DBBL salary account'} maxLength={40} invalid={!!errors.name} />
+        <Field label={type === 'bank' ? 'Bank name' : type === 'credit' ? 'Card name' : 'Name'} error={errors.name} hint={BANKISH.has(type) ? 'Type any name or pick your bank from the list' : undefined}>
+          <TextInput
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            list={BANKISH.has(type) ? 'bd-banks' : undefined}
+            placeholder={type === 'bkash' ? 'bKash personal' : type === 'nagad' ? 'Nagad' : type === 'rocket' ? 'Rocket' : type === 'cash' ? 'Wallet' : type === 'credit' ? 'e.g. City Bank Amex' : type === 'savings' ? 'e.g. BRAC Bank DPS' : 'e.g. Dutch-Bangla Bank (DBBL)'}
+            maxLength={40}
+            invalid={!!errors.name}
+          />
         </Field>
+        <BankList />
         <div className="form-row">
           <Field label={type === 'credit' ? 'Currently owed' : 'Opening balance'} hint={acc ? 'Changing this shifts the whole history' : 'What the account holds today'}>
             <MoneyInput value={opening} onChange={setOpening} allowNegative={type !== 'credit'} />
