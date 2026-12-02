@@ -12,6 +12,7 @@ import { BackupScreen, CsvScreen } from './screens/Data';
 import { Goals } from './screens/Goals';
 import { LockScreen, Onboarding } from './screens/Onboarding';
 import { Overview } from './screens/Overview';
+import { BalanceCheck } from './screens/Check';
 import { Plan } from './screens/Plan';
 import { Insights, Reports } from './screens/Reports';
 import { More, Security, Settings } from './screens/Settings';
@@ -100,6 +101,8 @@ function Routes() {
       return <Transactions />;
     case 'accounts':
       return <Accounts />;
+    case 'check':
+      return <BalanceCheck />;
     case 'budgets':
       return <Budgets />;
     case 'bills':

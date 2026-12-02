@@ -21,6 +21,7 @@ export const NAV: NavItem[] = [
   { path: '/plan', label: 'Monthly plan', icon: 'plan', key: '2' },
   { path: '/transactions', label: 'Transactions', icon: 'list', key: '3' },
   { path: '/accounts', label: 'Accounts', icon: 'wallet', key: '4' },
+  { path: '/check', label: 'Balance check', icon: 'scale', key: '9' },
   { path: '/budgets', label: 'Budgets', icon: 'gauge', key: '5' },
   { path: '/bills', label: 'Bills & debts', icon: 'calendar', key: '6' },
   { path: '/goals', label: 'Savings goals', icon: 'target', key: '7' },
@@ -122,26 +123,27 @@ function Sidebar({ path }: { path: string }) {
   );
 }
 
+function tabActive(path: string, t: NavItem) {
+  return (
+    isActive(path, t.path) ||
+    (t.path === '/insights' && (isActive(path, '/reports') || isActive(path, '/plan') || isActive(path, '/budgets'))) ||
+    (t.path === '/more' && [...NAV_SECONDARY, ...NAV.slice(3)].some((n) => isActive(path, n.path) && !['/budgets', '/plan', '/reports'].includes(n.path)))
+  );
+}
+
 function TabBar({ path }: { path: string }) {
+  const idx = MOBILE_TABS.findIndex((t) => t !== 'add' && tabActive(path, t));
   return (
     <nav className="tabbar mat-glass" aria-label="Main">
+      {/* Sliding pill behind the active tab — transform only, so it stays on the compositor. */}
+      <span className="tab-ind" aria-hidden style={{ transform: `translateX(${Math.max(0, idx) * 100}%)`, opacity: idx < 0 ? 0 : 1 }} />
       {MOBILE_TABS.map((t) =>
         t === 'add' ? (
           <button key="add" className="tab-add" aria-label="Add transaction" onClick={() => openTxForm()}>
             <Icon name="plus" size={22} strokeWidth={2} />
           </button>
         ) : (
-          <a
-            key={t.path}
-            href={'#' + t.path}
-            className={cx(
-              'tab',
-              (isActive(path, t.path) ||
-                (t.path === '/insights' && (isActive(path, '/reports') || isActive(path, '/plan') || isActive(path, '/budgets'))) ||
-                (t.path === '/more' && [...NAV_SECONDARY, ...NAV.slice(3)].some((n) => isActive(path, n.path) && !['/budgets', '/plan', '/reports'].includes(n.path)))) &&
-                'is-active',
-            )}
-          >
+          <a key={t.path} href={'#' + t.path} className={cx('tab', tabActive(path, t) && 'is-active')} aria-current={tabActive(path, t) ? 'page' : undefined}>
             <Icon name={t.icon} size={21} />
             <span>{t.label}</span>
           </a>

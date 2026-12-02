@@ -25,8 +25,18 @@ export const DEFAULT_CATEGORIES: Omit<Category, 'id'>[] = [
   { name: 'Shopping', kind: 'expense', icon: 'bag', archived: false },
   { name: 'Personal care', kind: 'expense', icon: 'scissors', archived: false },
   { name: 'Entertainment', kind: 'expense', icon: 'film', archived: false },
+  { name: 'Fees & charges', kind: 'expense', icon: 'fee', archived: false },
+  { name: 'Untracked', kind: 'expense', icon: 'untracked', archived: false },
+  { name: 'Untracked income', kind: 'income', icon: 'untracked', archived: false },
   { name: 'Extra', kind: 'expense', icon: 'dots', archived: false },
 ];
+
+/** Built-in categories the tracking features rely on. Created on demand for older vaults. */
+export const SYSTEM_CATEGORY = {
+  untracked: { name: 'Untracked', kind: 'expense', icon: 'untracked' },
+  untrackedIn: { name: 'Untracked income', kind: 'income', icon: 'untracked' },
+  fees: { name: 'Fees & charges', kind: 'expense', icon: 'fee' },
+} as const;
 
 export function starterLedger(): Ledger {
   const l = emptyLedger();

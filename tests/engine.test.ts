@@ -25,6 +25,12 @@ import {
   summarize,
   toCsv,
   validateTransaction,
+  reconcile,
+  adjustmentFor,
+  groupTotals,
+  transferFee,
+  suggestedFee,
+  daysSince,
   type Ledger,
   type Transaction,
 } from '../src/engine';
@@ -285,4 +291,54 @@ test('monthly plan respects custom cycle start day', () => {
   const p = monthlyPlan(l, cycleRange('2026-07-01', 25));
   assert.equal(p.income.actual, 1_000_00);
   assert.equal(p.startBalance, 20_500_00 + 9_00);
+});
+
+/* ── tracking: balance checks, groups, fees ── */
+
+test('balance check records forgotten spending and untracked money', () => {
+  const l = fixture();
+  l.transactions = [tx({ type: 'expense', amount: 100_00, accountId: 'cash', categoryId: 'food', date: '2026-07-02' })];
+  // Wallet should hold 400 but really holds 250 → 150 spent and forgotten.
+  const r = reconcile(l, 'cash', 250_00);
+  assert.equal(r.expected, 400_00);
+  assert.equal(r.difference, -150_00);
+  const adj = adjustmentFor(r, { id: 'a1', date: '2026-07-05', stamp, expenseCategoryId: 'untracked', incomeCategoryId: 'untrackedIn' })!;
+  assert.equal(adj.type, 'expense');
+  assert.equal(adj.amount, 150_00);
+  assert.equal(adj.categoryId, 'untracked');
+  l.transactions.push(adj);
+  assert.equal(balances(l).get('cash'), 250_00, 'balance now matches reality');
+  assert.equal(summarize(l.transactions, { from: '2026-07-01', to: '2026-07-31' }).expense, 250_00, 'counted as spending');
+
+  // Extra money found in the bank becomes income.
+  const up = adjustmentFor(reconcile(l, 'bank', 20_300_00), { id: 'a2', date: '2026-07-05', stamp, expenseCategoryId: 'untracked', incomeCategoryId: 'untrackedIn' })!;
+  assert.equal(up.type, 'income');
+  assert.equal(up.amount, 300_00);
+  assert.equal(adjustmentFor(reconcile(l, 'cash', 250_00), { id: 'a3', date: '2026-07-05', stamp, expenseCategoryId: 'x', incomeCategoryId: 'y' }), null);
+
+  // Credit card: user owes 1,200 but the app thinks 1,000 → 200 untracked card spending.
+  l.transactions.push(tx({ type: 'expense', amount: 1_000_00, accountId: 'card', categoryId: 'shop', date: '2026-07-03' }));
+  const c = reconcile(l, 'card', -1_200_00);
+  assert.equal(c.difference, -200_00);
+  // Future-dated transactions are ignored when checking as of today.
+  l.transactions.push(tx({ type: 'expense', amount: 50_00, accountId: 'cash', categoryId: 'food', date: '2026-08-01' }));
+  assert.equal(reconcile(l, 'cash', 250_00, '2026-07-05').difference, 0);
+});
+
+test('account groups, transfer fees and check age', () => {
+  const l = fixture();
+  l.accounts.push({ id: 'bk', name: 'bKash', type: 'bkash', openingBalance: 2_000_00, archived: false, createdAt: stamp, sort: 3 });
+  l.accounts.push({ id: 'ng', name: 'Nagad', type: 'nagad', openingBalance: 500_00, archived: false, createdAt: stamp, sort: 4 });
+  l.accounts.push({ id: 'old', name: 'Old', type: 'bkash', openingBalance: 9_00, archived: true, createdAt: stamp, sort: 5 });
+  const g = groupTotals(l);
+  assert.deepEqual(g.map((x) => x.group), ['cash', 'bank', 'mobile', 'credit']);
+  assert.equal(g.find((x) => x.group === 'mobile')!.total, 2_500_00);
+  assert.equal(suggestedFee('bkash', 'cash', 1_000_00), 18_50);
+  assert.equal(suggestedFee('bkash', 'bank', 1_000_00), 0);
+  const fee = transferFee({ accountId: 'bk', date: '2026-07-04', description: '' }, 18_50, { id: 'f', stamp, categoryId: 'fees', toName: 'Cash' })!;
+  assert.equal(fee.type, 'expense');
+  assert.equal(fee.accountId, 'bk');
+  assert.equal(transferFee({ accountId: 'bk', date: '2026-07-04', description: '' }, 0, { id: 'f', stamp, categoryId: 'fees' }), null);
+  assert.equal(daysSince('2026-07-01T10:00:00Z', '2026-07-08'), 7);
+  assert.equal(daysSince(undefined, '2026-07-08'), null);
 });

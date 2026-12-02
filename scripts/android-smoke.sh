@@ -80,7 +80,8 @@ tap "Skip for now"; sleep 6; cap android-03-home
 tap "Activity"; sleep 2; cap android-04-activity
 tap "Insights"; sleep 2; tap "Monthly plan"; sleep 2; cap android-05-plan
 tap "More"; sleep 2; cap android-06-more
-tap "Add transaction"; sleep 2; cap android-07-add
+tap "Balance check"; sleep 2; cap android-07-check
+tap "Add transaction"; sleep 2; cap android-08-add
 
 adb logcat -d -b crash > shots/android-crash.txt 2>/dev/null || true
 adb logcat -d | grep -v -iE "uiautomator|nativeloader|RuntimeInit|Using default boot image|lock profiling|Shutting down VM|Calling main entry" \

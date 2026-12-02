@@ -69,6 +69,7 @@ export const SettingsZ = z
     hideAmounts: z.boolean(),
     onboarded: z.boolean(),
     lastBackupAt: z.string().optional(),
+    checkedAt: z.record(z.string().max(64), z.string().max(40)).optional(),
   })
   .partial();
 

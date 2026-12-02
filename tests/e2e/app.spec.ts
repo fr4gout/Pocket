@@ -7,8 +7,8 @@ async function onboard(page: import('@playwright/test').Page, pin?: string) {
   await page.getByRole('button', { name: 'Get started' }).click();
   await page.getByLabel('Name').fill('Nabil');
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByLabel('Account name').fill('DBBL');
-  await page.getByLabel('Balance today').fill('10000');
+  await page.locator('.onb-acc-name').first().fill('DBBL');
+  await page.locator('.onb-acc .money input').first().fill('10000');
   await page.getByRole('button', { name: 'Continue' }).click();
   if (pin) {
     await page.getByLabel('PIN', { exact: true }).fill(pin);

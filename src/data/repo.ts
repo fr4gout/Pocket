@@ -25,6 +25,8 @@ export interface Settings {
   hideAmounts: boolean;
   onboarded: boolean;
   lastBackupAt?: string;
+  /** Account id → ISO timestamp of the last balance check. */
+  checkedAt?: Record<string, string>;
 }
 
 export const defaultSettings: Settings = {

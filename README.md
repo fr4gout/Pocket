@@ -11,9 +11,12 @@ Supports **BDT (৳)** with lakh/crore grouping, plus cash, bank, **bKash**, **N
 | Area | What it does |
 |---|---|
 | **Monthly plan** | Your budget sheet as a live screen: Overview, Cashflow, Income, Bills (due day), Savings, Expenses, Debt, each **budget vs actual**, plus **Left to spend**. Budgets are editable in place. Actuals come from your transactions. The month can start on salary day. |
-| Overview | Net worth, income / spending / net cash flow, spending vs last period, category breakdown, accounts, recent activity, budgets, upcoming bills |
+| Overview | Net worth, income / spending / net cash flow, spending vs last period, category breakdown, **where your money is** (Cash · Bank · Mobile banking · Savings · Cards), recent activity, budgets, upcoming bills |
 | Transactions | Income, expense, transfer, refund · search & filters · receipts (photo/PDF) · context menu · undo |
-| Accounts | Balances, 90-day trend, credit card limit / owed / available |
+| Accounts | Grouped as Cash, Bank, Mobile banking (bKash/Nagad/Rocket), Savings, Credit cards with group totals · 90-day trend · card limit / owed / available · last-checked date |
+| **Balance check** | Type what your wallet, bank and bKash/Nagad/Rocket really hold. Missing money is recorded as *Untracked* spending (forgotten expenses never disappear), extra money as *Untracked income*, or fix a wrong start balance. Weekly reminder. |
+| Transfers | Optional fee (e.g. bKash cash-out, suggested automatically) recorded as spending in *Fees & charges* |
+| First run | Add every account at once — Cash, bKash, Nagad, Rocket, each bank, savings, cards — with today's balances |
 | Budgets | Monthly limits per category, pace warning, spending outside budgets |
 | Bills & debts | Bills & subscriptions (weekly → yearly, month-end safe, optional auto-record), loans with repayment progress |
 | Savings goals | Target, monthly plan, deadline → needed per month, contributions & withdrawals |
@@ -22,13 +25,15 @@ Supports **BDT (৳)** with lakh/crore grouping, plus cash, bank, **bKash**, **N
 | Backup / restore | AES-256-GCM encrypted `.pocket` files that move between Windows and Android, validated before restore |
 | Security | PIN lock (Argon2id-wrapped key), auto-lock, fingerprint on Android, hide amounts, erase all |
 
-Desktop has a sidebar, command palette (**Ctrl K**), shortcuts (**N** new, **Ctrl 1–8** pages, **Ctrl L** lock, **Ctrl ⇧ H** hide amounts) and context menus. Android has a bottom tab bar (Home · Activity · Add · Insights · More), bottom sheets with drag-to-dismiss, and hardware Back closes overlays.
+Desktop has a sidebar, command palette (**Ctrl K**), shortcuts (**N** new, **Ctrl 1–9** pages, **Ctrl L** lock, **Ctrl ⇧ H** hide amounts) and context menus. Android has a bottom tab bar (Home · Activity · Add · Insights · More), bottom sheets with drag-to-dismiss, and hardware Back closes overlays.
 
 ## Accounting rules (tested in `tests/engine.test.ts`)
 
 - Money is stored in **integer paisa**. Floats are never used for amounts.
 - **Transfers** move money between your own accounts and never count as income or spending.
 - **Credit cards**: a purchase is spending and makes the card balance negative (you owe). Paying the card from a bank or wallet is a transfer, so it isn't counted twice.
+- **Balance check**: the difference between the real and recorded balance becomes a normal income/expense (or an opening-balance correction), so balances always match reality and totals stay honest.
+- **Transfer fees** are spending from the source account; the transfer itself stays neutral.
 - **Refunds** link to the original purchase, reduce that category's spending, are never income, and can't exceed what's left to refund.
 - **Monthly plan**: bill payments belong to Bills, loan payments belong to Debt, everything else belongs to Expenses, so no amount appears in two places.
 

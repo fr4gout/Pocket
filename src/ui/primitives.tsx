@@ -148,7 +148,7 @@ export function MoneyInput({
         value={text}
         // Large amount: the field hugs its text so the ৳ sign sits right next to the number
         // (CSS field-sizing isn't available in every WebView).
-        style={large ? { width: `${Math.max(1, (text || placeholder).length) * 0.62 + 0.6}em` } : undefined}
+        style={large ? { width: `${Math.max(1, (text || placeholder).length) * 0.66 + 0.8}em` } : undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={f?.describedBy}
         aria-label={f ? undefined : 'Amount'}

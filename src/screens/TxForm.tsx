@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ACCOUNT_TYPE_LABEL,
+  GROUP_LABEL,
+  GROUP_OF,
   formatMoney,
+  suggestedFee,
+  transferFee,
   fmtDate,
   nextOccurrence,
   refundableRemaining,
@@ -16,6 +19,7 @@ import {
 import { commit, now, put, uid, useApp } from '../data/store';
 import { closeTxForm, useUI } from '../data/ui';
 import { useIsMobile } from '../lib/hooks';
+import { systemCategory } from './Check';
 import { Icon } from '../ui/icons';
 import { categoryColor } from '../ui/colors';
 import { Sheet } from '../ui/overlay';
@@ -84,6 +88,8 @@ export function TxFormSheet() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [more, setMore] = useState(false);
+  const [fee, setFee] = useState<Minor | null>(null);
+  const [feeTouched, setFeeTouched] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -102,6 +108,8 @@ export function TxFormSheet() {
     setRefundOf(e?.refundOf ?? p.refundOf ?? '');
     setLink(e?.billId ? `bill:${e.billId}` : e?.debtId ? `debt:${e.debtId}` : p.billId ? `bill:${p.billId}` : p.debtId ? `debt:${p.debtId}` : '');
     setReceipt(e?.receipt);
+    setFee(null);
+    setFeeTouched(false);
     setErrors({});
     setMore(!!(e?.merchant || e?.receipt || e?.billId || e?.debtId));
     if (p.refundOf) {
@@ -131,6 +139,16 @@ export function TxFormSheet() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.open, form.editId]);
+
+  // Suggest the usual cash-out charge (bKash/Nagad/Rocket → Cash) until the user edits it.
+  const fromAcc = ledger.accounts.find((a) => a.id === accountId);
+  const toAcc = ledger.accounts.find((a) => a.id === toAccountId);
+  useEffect(() => {
+    if (feeTouched || editing || type !== 'transfer' || !fromAcc || !toAcc || !amount) return;
+    const f = suggestedFee(fromAcc.type, toAcc.type, amount);
+    setFee(f > 0 ? f : null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [type, accountId, toAccountId, amount, feeTouched]);
 
   const cats = ledger.categories.filter((c) => c.kind === (type === 'income' ? 'income' : 'expense') && (!c.archived || c.id === categoryId));
   const refundables = useMemo(
@@ -172,6 +190,12 @@ export function TxFormSheet() {
     // Strip undefined so storage stays tidy.
     Object.keys(row).forEach((k) => (row as any)[k] === undefined && delete (row as any)[k]);
     const ops = [put('transactions', row)];
+    // Transfer fee (e.g. cash-out charge) is real spending from the source account.
+    if (!editing && row.type === 'transfer' && fee && fee > 0) {
+      const sc = systemCategory(ledger, 'fees');
+      const f = transferFee(row, fee, { id: uid(), stamp, categoryId: sc.id, toName: toAcc?.name });
+      if (f) ops.push(...sc.ops, put('transactions', f));
+    }
     // Paying a bill's current occurrence advances its schedule.
     if (!editing && row.billId) {
       const b = ledger.bills.find((x) => x.id === row.billId);
@@ -183,6 +207,8 @@ export function TxFormSheet() {
       await commit(ops, { undoable: editing ? 'Transaction updated' : 'Transaction added' });
       if (again) {
         setAmount(null);
+        setFee(null);
+        setFeeTouched(false);
         setDescription('');
         setMerchant('');
         setReceipt(undefined);
@@ -253,7 +279,7 @@ export function TxFormSheet() {
               onChange={setAccountId}
               placeholder="Choose account"
               invalid={!!errors.accountId}
-              options={accounts.map((a) => ({ value: a.id, label: a.name, group: ACCOUNT_TYPE_LABEL[a.type] }))}
+              options={accounts.map((a) => ({ value: a.id, label: a.name, group: GROUP_LABEL[GROUP_OF[a.type]] }))}
             />
           </Field>
           {type === 'transfer' ? (
@@ -263,7 +289,7 @@ export function TxFormSheet() {
                 onChange={setToAccountId}
                 placeholder="Choose account"
                 invalid={!!errors.toAccountId}
-                options={accounts.filter((a) => a.id !== accountId).map((a) => ({ value: a.id, label: a.name, group: ACCOUNT_TYPE_LABEL[a.type] }))}
+                options={accounts.filter((a) => a.id !== accountId).map((a) => ({ value: a.id, label: a.name, group: GROUP_LABEL[GROUP_OF[a.type]] }))}
               />
             </Field>
           ) : (
@@ -277,9 +303,22 @@ export function TxFormSheet() {
             <p className="txf-note">
               <Icon name="swap" size={14} /> Transfers move money between your accounts. They are never counted as income or spending. Paying a credit card bill is a transfer to the card.
             </p>
-            <Field label="Date" error={errors.date}>
-              <TextInput type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-            </Field>
+            <div className="txf-row">
+              <Field label="Date" error={errors.date}>
+                <TextInput type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              </Field>
+              {!editing && (
+                <Field label="Fee / charge" optional hint="Cash-out or bank charge · counted as spending">
+                  <MoneyInput
+                    value={fee}
+                    onChange={(v) => {
+                      setFee(v);
+                      setFeeTouched(true);
+                    }}
+                  />
+                </Field>
+              )}
+            </div>
           </>
         )}
 

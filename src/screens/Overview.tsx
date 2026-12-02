@@ -17,8 +17,11 @@ import {
   upcoming,
   addDays,
   diffDays,
+  groupTotals,
+  GROUP_LABEL,
   type DateRange,
 } from '../engine';
+import { CheckNudge, checkAge, CHECK_EVERY } from './Check';
 import { useApp } from '../data/store';
 import { openTxForm, usePeriod } from '../data/ui';
 import { navigate, useIsMobile } from '../lib/hooks';
@@ -32,6 +35,7 @@ import { TxRow } from './Transactions';
 export function Overview() {
   const ledger = useApp((s) => s.ledger);
   const name = useApp((s) => s.settings.name);
+  const checkedAt = useApp((s) => s.settings.checkedAt);
   const hidden = useHidden();
   const startDay = useApp((s) => s.settings.cycleStartDay);
   const mobile = useIsMobile();
@@ -63,7 +67,8 @@ export function Overview() {
       t0,
     ).sort((a, b) => b.progress - a.progress);
     const bills = upcoming(ledger.bills, t0, 14).slice(0, 5);
-    return { nw, bal, sum, prev, top, cum: { current, previous: cum.previous }, bs, budgets, bills, plan, cats };
+    const groups = groupTotals(ledger);
+    return { nw, bal, sum, prev, top, cum: { current, previous: cum.previous }, bs, budgets, bills, plan, cats, groups };
   }, [ledger, range, isCurrent, t0, startDay]);
 
   if (ledger.accounts.length === 0) {
@@ -88,7 +93,6 @@ export function Overview() {
   const { nw, sum, prev, top, cum, bs, budgets, bills, plan } = data;
   const spendDelta = prev.expense > 0 ? (sum.expense - prev.expense) / prev.expense : null;
   const recent = sortTx(ledger.transactions).slice(0, mobile ? 5 : 7);
-  const activeAccounts = ledger.accounts.filter((a) => !a.archived).sort((a, b) => a.sort - b.sort);
 
   return (
     <div className="page overview">
@@ -120,6 +124,8 @@ export function Overview() {
           <LineChart label="Total balance, last 90 days" height={mobile ? 96 : 120} series={[{ name: 'Balance', points: bs.filter((_, i) => i % 2 === 0 || i === bs.length - 1), style: 'accent', area: true }]} />
         </div>
       </section>
+
+      <CheckNudge compact />
 
       {/* 2 — Income / Expenses / Net */}
       <section className="ov-stats card mat-solid">
@@ -171,34 +177,57 @@ export function Overview() {
           )}
         </Card>
 
-        {/* 4 — Accounts */}
+        {/* 4 — Where your money is: cash / bank / mobile banking / savings / cards */}
         <Card className="ov-accounts">
           <SectionHead
-            title="Accounts"
+            title="Where your money is"
             action={
               <Button variant="ghost" size="sm" iconRight="chevronRight" onClick={() => navigate('/accounts')}>
                 All
               </Button>
             }
           />
-          <ul className="acc-mini">
-            {activeAccounts.slice(0, 6).map((a) => {
-              const b = data.bal.get(a.id) ?? 0;
-              const cs = a.type === 'credit' ? creditStatus(a, b) : null;
-              return (
-                <li key={a.id}>
-                  <a href={`#/accounts/${a.id}`} className="acc-mini-row">
-                    <Glyph icon={ACCOUNT_ICON[a.type]} size="sm" color={ACCOUNT_COLOR[a.type]} />
-                    <span className="acc-mini-name">
-                      {a.name}
-                      <small>{cs ? `${Math.round(cs.utilisation * 100)}% of limit used` : ACCOUNT_TYPE_LABEL[a.type]}</small>
-                    </span>
-                    <Money value={b} className={`acc-mini-bal${b < 0 ? ' is-neg' : ''}`} />
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="where">
+            <div className="where-bar" aria-hidden>
+              {data.groups
+                .filter((g) => g.group !== 'credit' && g.total > 0)
+                .map((g) => (
+                  <i key={g.group} className={`where-seg where-${g.group}`} style={{ flexGrow: g.total }} />
+                ))}
+            </div>
+            {data.groups.map((g) => (
+              <div key={g.group} className="where-group">
+                <div className="where-head">
+                  <i className={`where-dot where-${g.group}`} />
+                  <span>{GROUP_LABEL[g.group]}</span>
+                  <Money value={g.group === 'credit' ? -g.total : g.total} decimals="never" className={`where-total${g.group === 'credit' && g.total < 0 ? ' is-neg' : ''}`} />
+                </div>
+                <ul className="acc-mini">
+                  {g.accounts.slice(0, 4).map((a) => {
+                    const b = data.bal.get(a.id) ?? 0;
+                    const cs = a.type === 'credit' ? creditStatus(a, b) : null;
+                    const age = checkAge(checkedAt, a, t0);
+                    const due = age == null || age >= CHECK_EVERY;
+                    return (
+                      <li key={a.id}>
+                        <a href={`#/accounts/${a.id}`} className="acc-mini-row">
+                          <Glyph icon={ACCOUNT_ICON[a.type]} size="sm" color={ACCOUNT_COLOR[a.type]} />
+                          <span className="acc-mini-name">
+                            {a.name}
+                            <small className={due && age != null ? 'is-due' : undefined}>{cs ? `${Math.round(cs.utilisation * 100)}% of limit used` : due ? (age == null ? 'Not checked yet' : `Checked ${age}d ago`) : ACCOUNT_TYPE_LABEL[a.type]}</small>
+                          </span>
+                          <Money value={b} className={`acc-mini-bal${b < 0 ? ' is-neg' : ''}`} />
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <Button variant="secondary" size="sm" icon="scale" className="where-check" onClick={() => navigate('/check')}>
+            Check balances
+          </Button>
         </Card>
 
         {/* 5 — Recent */}

@@ -2764,18 +2764,6 @@
   }
 }
 
-/* Onboarding & lock fit the visible area (keyboard-aware) and scroll if needed */
-.onb,
-.lock {
-  min-height: 100dvh;
-  overflow-y: auto;
-}
-@media (max-height: 640px) {
-  .onb,
-  .lock {
-    align-content: start;
-  }
-}
 
 /* Keyboard-aware spacing (--kb is the on-screen keyboard height, 0 when hidden) */
 .onb,
@@ -2787,3 +2775,519 @@
   margin-bottom: var(--kb, 0px);
   transition: transform var(--t-sheet) cubic-bezier(0.32, 0.72, 0, 1), margin-bottom 200ms var(--ease-out);
 }
+
+/* ═══════════════════ Motion (transform + opacity only) ═══════════════════
+   Everything here animates on the compositor, so it stays smooth on mid-range Android.
+   Distances come from --rise / --slide / --pop, which reduced motion sets to 0 (fades stay). */
+.page-enter {
+  animation: page-in 300ms var(--ease-out) both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--rise), 0);
+  }
+}
+/* Sections flow in one after another when a screen opens. */
+.page-enter > .page > *,
+.stagger > * {
+  animation: item-in 420ms var(--ease-out) both;
+}
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, calc(var(--rise) * 0.9), 0) scale(calc(1 - 0.015 * var(--pop)));
+  }
+}
+.page-enter > .page > :nth-child(2),
+.stagger > :nth-child(2) { animation-delay: 40ms; }
+.page-enter > .page > :nth-child(3),
+.stagger > :nth-child(3) { animation-delay: 80ms; }
+.page-enter > .page > :nth-child(4),
+.stagger > :nth-child(4) { animation-delay: 115ms; }
+.page-enter > .page > :nth-child(5),
+.stagger > :nth-child(5) { animation-delay: 150ms; }
+.page-enter > .page > :nth-child(6),
+.stagger > :nth-child(6) { animation-delay: 180ms; }
+.page-enter > .page > :nth-child(n + 7),
+.stagger > :nth-child(n + 7) { animation-delay: 210ms; }
+/* Grids inside the overview flow in too */
+.page-enter .ov-grid > * {
+  animation: item-in 460ms var(--ease-out) both;
+}
+.page-enter .ov-grid > :nth-child(2) { animation-delay: 150ms; }
+.page-enter .ov-grid > :nth-child(3) { animation-delay: 190ms; }
+.page-enter .ov-grid > :nth-child(n + 4) { animation-delay: 230ms; }
+/* First rows of a list slide in */
+.page-enter .tx-list > :nth-child(-n + 10) {
+  animation: row-in 380ms var(--ease-out) both;
+}
+.page-enter .tx-list > :nth-child(2) { animation-delay: 30ms; }
+.page-enter .tx-list > :nth-child(3) { animation-delay: 60ms; }
+.page-enter .tx-list > :nth-child(4) { animation-delay: 90ms; }
+.page-enter .tx-list > :nth-child(5) { animation-delay: 120ms; }
+.page-enter .tx-list > :nth-child(n + 6) { animation-delay: 150ms; }
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--rise) * -0.7), 0, 0);
+  }
+}
+
+/* Press feedback: things you can tap give a little */
+.acc-card,
+.acc-mini-row,
+.list-row,
+.check-nudge,
+.chip,
+.type-tile,
+.btn,
+.icon-btn {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: var(--t-press), var(--t-hover), var(--t-hover), var(--t-hover), var(--t-hover);
+  transition-timing-function: var(--ease-out);
+}
+.acc-card:active,
+.check-nudge:active {
+  transform: scale(calc(1 - 0.02 * var(--pop)));
+}
+.tx-row,
+.acc-mini-row,
+.list-row {
+  transition: background-color var(--t-hover), transform var(--t-press) var(--ease-out);
+}
+.tx-row:active,
+.acc-mini-row:active,
+.list-row:active {
+  transform: scale(calc(1 - 0.012 * var(--pop)));
+}
+.btn:active:not(:disabled) {
+  transform: scale(calc(1 - 0.035 * var(--pop)));
+}
+.icon-btn:active:not(:disabled) {
+  transform: scale(calc(1 - 0.08 * var(--pop)));
+}
+.chip.is-active,
+.type-tile.is-active {
+  animation: pop 300ms var(--ease-spring);
+}
+@keyframes pop {
+  40% {
+    transform: scale(calc(1 + 0.05 * var(--pop)));
+  }
+}
+
+/* Tab bar: sliding pill + icon pop */
+.tab-ind {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: calc((100% - 12px) / 5);
+  height: 32px;
+  pointer-events: none;
+  transition: transform 380ms var(--ease-spring), opacity 200ms;
+}
+.tab-ind::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 54px;
+  height: 100%;
+  margin-left: -27px;
+  border-radius: 999px;
+  background: var(--fill-press);
+}
+.tab {
+  position: relative;
+}
+.tab.is-active svg {
+  animation: tab-pop 420ms var(--ease-spring);
+}
+@keyframes tab-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(calc(1 + 0.18 * var(--pop))) translate3d(0, calc(-2px * var(--pop)), 0);
+  }
+}
+.tab-add:active {
+  transform: scale(calc(1 - 0.08 * var(--pop))) rotate(calc(90deg * var(--pop)));
+}
+
+/* Onboarding steps slide in the direction you're going */
+.onb-panel {
+  animation: onb-fwd 420ms var(--ease-out) both;
+}
+.onb-panel.is-back {
+  animation-name: onb-back;
+}
+@keyframes onb-fwd {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--slide), 0, 0);
+  }
+}
+@keyframes onb-back {
+  from {
+    opacity: 0;
+    transform: translate3d(calc(var(--slide) * -1), 0, 0);
+  }
+}
+.onb-step > * {
+  animation: item-in 460ms var(--ease-out) both;
+}
+.onb-step > :nth-child(2) { animation-delay: 50ms; }
+.onb-step > :nth-child(3) { animation-delay: 90ms; }
+.onb-step > :nth-child(4) { animation-delay: 130ms; }
+.onb-step > :nth-child(n + 5) { animation-delay: 160ms; }
+.onb-acc {
+  animation: item-in 320ms var(--ease-out) both;
+}
+
+/* Progress bars & rings fill smoothly on first paint */
+.progress-fill {
+  transform-origin: left center;
+}
+.page-enter .progress-fill {
+  animation: fill-in 700ms var(--ease-out) both;
+  animation-delay: 160ms;
+}
+@keyframes fill-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* ═══════════════════ Balance check & money groups ═══════════════════ */
+.group-label-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.group-label-total .money {
+  font-size: 12.5px;
+  color: var(--text-2);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.acc-check {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.acc-check.is-due {
+  color: var(--warn, var(--text-2));
+}
+.acc-mini-name small.is-due {
+  color: var(--warn, var(--text-2));
+}
+
+.check-nudge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  border-radius: var(--r-md, 14px);
+  -webkit-tap-highlight-color: transparent;
+}
+.check-nudge-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.check-nudge-text strong {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.check-nudge-text small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+.check-summary-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.check-summary-row > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.check-k {
+  font-size: 11.5px;
+  color: var(--text-3);
+  font-weight: 560;
+  letter-spacing: 0.02em;
+}
+.check-v {
+  font-size: 20px;
+  font-weight: 650;
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+.check-v.is-neg,
+.check-diff.is-neg {
+  color: var(--neg);
+}
+.check-v.is-pos,
+.check-diff.is-pos {
+  color: var(--pos);
+}
+.check-list {
+  display: grid;
+  gap: 8px;
+}
+.check-block .group-label {
+  margin: 10px 2px 6px;
+}
+.check-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(150px, 210px);
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md, 14px);
+  transition: border-color var(--t-hover), background-color var(--t-hover);
+}
+.check-row.is-ok {
+  border-color: color-mix(in srgb, var(--pos) 45%, transparent);
+}
+.check-row.is-off {
+  border-color: color-mix(in srgb, var(--neg) 40%, transparent);
+}
+.check-name {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.check-name strong {
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.check-name small {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.check-diff {
+  font-size: 12px;
+  font-weight: 600;
+  animation: item-in 260ms var(--ease-out) both;
+}
+.check-diff.is-ok {
+  color: var(--pos);
+}
+.check-input {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.check-input .input-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.check-same {
+  flex-shrink: 0;
+}
+.check-same.is-active {
+  border-color: var(--pos);
+  color: var(--pos);
+}
+.check-actions {
+  position: sticky;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 16px;
+  background: var(--glass-solid, var(--surface));
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-2);
+}
+.check-sheet-top {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--fill-hover);
+}
+.check-callout {
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 540;
+  border: 1px solid var(--border-subtle);
+  animation: item-in 260ms var(--ease-out) both;
+}
+.check-callout.is-neg {
+  color: var(--neg);
+  background: color-mix(in srgb, var(--neg) 9%, transparent);
+}
+.check-callout.is-pos,
+.check-callout.is-ok {
+  color: var(--pos);
+  background: color-mix(in srgb, var(--pos) 9%, transparent);
+}
+@media (max-width: 760px) {
+  .check-row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .check-input {
+    grid-column: 1 / -1;
+  }
+  .check-actions {
+    bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 10px);
+  }
+  .check-actions .btn-primary {
+    flex: 1;
+  }
+}
+
+/* Overview: where your money is */
+.where {
+  display: grid;
+  gap: 12px;
+}
+.where-bar {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--fill-track);
+}
+.where-seg {
+  flex-basis: 0;
+  min-width: 4px;
+  border-radius: 99px;
+  transform-origin: left;
+  animation: fill-in 800ms var(--ease-out) both;
+  animation-delay: 220ms;
+}
+.where-cash { background: var(--acc-cash, var(--cat-0)); }
+.where-bank { background: var(--acc-bank, var(--cat-1)); }
+.where-mobile { background: var(--acc-bkash, var(--cat-2)); }
+.where-savings { background: var(--acc-savings, var(--cat-3)); }
+.where-credit { background: var(--acc-credit, var(--neg)); }
+.where-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  letter-spacing: 0.02em;
+  margin-bottom: 2px;
+}
+.where-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.where-total {
+  margin-left: auto;
+  color: var(--text);
+}
+.where-check {
+  margin-top: 12px;
+  width: 100%;
+}
+
+/* Onboarding: multiple accounts */
+.onb-accs {
+  display: grid;
+  gap: 8px;
+}
+.onb-acc {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(96px, 140px) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+.onb-acc-fields {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.onb-acc-name {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 2px 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+  border-bottom: 1px dashed transparent;
+}
+.onb-acc-name:focus {
+  border-bottom-color: var(--border-strong);
+}
+.onb-acc-fields small {
+  font-size: 11.5px;
+  color: var(--text-3);
+}
+.onb-acc-bal .input {
+  height: 38px;
+}
+.onb-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.onb-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.onb-total strong {
+  color: var(--text);
+  font-size: 16px;
+}
+.onb-empty {
+  font-size: 13px;
+  color: var(--text-3);
+  padding: 8px 4px;
+}
+@media (max-width: 420px) {
+  .onb-acc {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .onb-acc {
+    row-gap: 6px;
+  }
+  .onb-acc-bal {
+    grid-column: 2 / 4;
+  }
+  .onb-acc > .icon-btn {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+
+/* Mono palette: tell the money groups apart by tone instead of hue */
+[data-palette='mono'] .where-cash { background: var(--text); }
+[data-palette='mono'] .where-bank { background: color-mix(in srgb, var(--text) 62%, transparent); }
+[data-palette='mono'] .where-mobile { background: color-mix(in srgb, var(--text) 38%, transparent); }
+[data-palette='mono'] .where-savings { background: color-mix(in srgb, var(--text) 22%, transparent); }

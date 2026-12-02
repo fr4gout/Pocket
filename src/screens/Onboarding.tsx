@@ -1,12 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACCOUNT_TYPE_LABEL, parseMoney, type AccountType } from '../engine';
+import { ACCOUNT_TYPE_LABEL, GROUP_LABEL, GROUP_OF, formatMoney, parseMoney, type AccountType, type Minor } from '../engine';
 import { defaultSettings } from '../data/repo';
 import { sampleLedger, starterLedger } from '../data/seed';
 import { createVault, now, uid, unlock, unlockBiometric, useApp } from '../data/store';
 import { Lockup, Symbol } from '../ui/brand';
 import { ACCOUNT_ICON, Icon } from '../ui/icons';
 import { ACCOUNT_COLOR } from '../ui/colors';
-import { Button, Field, Glyph, MoneyInput, TextInput, cx } from '../ui/primitives';
+import { Button, Field, Glyph, MoneyInput, TextInput, cx, withCur } from '../ui/primitives';
+
+interface Draft {
+  key: string;
+  type: AccountType;
+  name: string;
+  balance: Minor | null;
+}
+
+/** Quick-add buttons, in the order most people in Bangladesh hold money. */
+const QUICK: { type: AccountType; name: string }[] = [
+  { type: 'cash', name: 'Cash' },
+  { type: 'bkash', name: 'bKash' },
+  { type: 'nagad', name: 'Nagad' },
+  { type: 'rocket', name: 'Rocket' },
+  { type: 'bank', name: 'Bank' },
+  { type: 'savings', name: 'Savings' },
+  { type: 'credit', name: 'Credit card' },
+];
+
+let draftKey = 0;
+const newDraft = (type: AccountType, existing: Draft[]): Draft => {
+  const base = QUICK.find((q) => q.type === type)?.name ?? ACCOUNT_TYPE_LABEL[type];
+  const taken = new Set(existing.map((d) => d.name.trim().toLowerCase()));
+  let name = base;
+  for (let i = 2; taken.has(name.toLowerCase()); i++) name = `${base} ${i}`;
+  return { key: `d${++draftKey}`, type, name, balance: null };
+};
 
 type Step = 'welcome' | 'name' | 'account' | 'protect' | 'done';
 
@@ -15,11 +42,26 @@ const finePointer = () =>
   typeof window !== 'undefined' && navigator.maxTouchPoints === 0 && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 export function Onboarding() {
-  const [step, setStep] = useState<Step>('welcome');
+  const [step, setStepRaw] = useState<Step>('welcome');
+  const [back, setBack] = useState(false);
   const [name, setName] = useState('');
-  const [accType, setAccType] = useState<AccountType>('bank');
-  const [accName, setAccName] = useState('');
-  const [accBal, setAccBal] = useState<number | null>(null);
+  const [drafts, setDrafts] = useState<Draft[]>(() => [newDraft('cash', [])]);
+  const [accErr, setAccErr] = useState('');
+  const addDraft = (type: AccountType) => setDrafts((d) => [...d, newDraft(type, d)]);
+  const patchDraft = (key: string, patch: Partial<Draft>) => setDrafts((d) => d.map((x) => (x.key === key ? { ...x, ...patch } : x)));
+  const removeDraft = (key: string) => setDrafts((d) => d.filter((x) => x.key !== key));
+  const draftTotal = drafts.reduce((sum, d) => sum + (d.type === 'credit' ? -(d.balance ?? 0) : d.balance ?? 0), 0);
+  const checkAccounts = () => {
+    if (sample) return true;
+    const names = drafts.map((d) => (d.name.trim() || ACCOUNT_TYPE_LABEL[d.type]).toLowerCase());
+    const dup = names.find((n, i) => names.indexOf(n) !== i);
+    if (dup) {
+      setAccErr(`Two accounts are named "${dup}". Give each a different name, e.g. "DBBL" and "City Bank".`);
+      return false;
+    }
+    setAccErr('');
+    return true;
+  };
   const [pin, setPin] = useState('');
   const [pin2, setPin2] = useState('');
   const [err, setErr] = useState('');
@@ -28,6 +70,10 @@ export function Onboarding() {
 
   const steps: Step[] = ['welcome', 'name', 'account', 'protect'];
   const idx = steps.indexOf(step);
+  const setStep = (next: Step) => {
+    setBack(steps.indexOf(next) < idx);
+    setStepRaw(next);
+  };
 
   const finish = async (withPin: boolean) => {
     if (withPin) {
@@ -38,13 +84,28 @@ export function Onboarding() {
     setBusy(true);
     try {
       const ledger = sample ? sampleLedger() : starterLedger();
-      if (!sample && accName.trim()) {
-        ledger.accounts.push({ id: uid(), name: accName.trim(), type: accType, openingBalance: accType === 'credit' ? -(accBal ?? 0) : accBal ?? 0, archived: false, createdAt: now(), sort: 0, ...(accType === 'credit' ? { creditLimit: 0 } : {}) });
+      const checkedAt: Record<string, string> = {};
+      if (!sample) {
+        drafts.forEach((d, i) => {
+          const id = uid();
+          // Balances typed today count as checked today.
+          checkedAt[id] = now();
+          ledger.accounts.push({
+            id,
+            name: (d.name.trim() || ACCOUNT_TYPE_LABEL[d.type]).slice(0, 40),
+            type: d.type,
+            openingBalance: d.type === 'credit' ? -(d.balance ?? 0) : d.balance ?? 0,
+            archived: false,
+            createdAt: now(),
+            sort: i,
+            ...(d.type === 'credit' ? { creditLimit: 0 } : {}),
+          });
+        });
       }
       await createVault(withPin ? pin : null, {
         version: 1,
         ledger,
-        settings: { ...defaultSettings, name: name.trim(), onboarded: true, lockEnabled: withPin },
+        settings: { ...defaultSettings, name: name.trim(), onboarded: true, lockEnabled: withPin, checkedAt },
       });
     } catch (e) {
       setErr(String((e as Error).message ?? e));
@@ -57,7 +118,7 @@ export function Onboarding() {
       <div className="onb-wm" aria-hidden>
         POCKET
       </div>
-      <div className="onb-panel mat-elevated" key={step}>
+      <div className={cx('onb-panel mat-elevated', back && 'is-back')} key={step}>
         {idx > 0 && (
           <div className="onb-progress" aria-hidden>
             {steps.slice(1).map((s, i) => (
@@ -98,25 +159,53 @@ export function Onboarding() {
           </form>
         )}
         {step === 'account' && (
-          <form className="onb-step" onSubmit={(e) => { e.preventDefault(); setStep('protect'); }}>
+          <form className="onb-step" onSubmit={(e) => { e.preventDefault(); if (checkAccounts()) setStep('protect'); }}>
             <h1 className="onb-h">Where is your money?</h1>
-            <p className="onb-sub">Add one account to start. You can add the rest later.</p>
-            <div className="type-grid">
-              {(Object.keys(ACCOUNT_TYPE_LABEL) as AccountType[]).map((t) => (
-                <button key={t} type="button" className={cx('type-tile', accType === t && 'is-active')} onClick={() => { setAccType(t); if (!accName || Object.values(ACCOUNT_TYPE_LABEL).includes(accName)) setAccName(ACCOUNT_TYPE_LABEL[t]); }} aria-pressed={accType === t}>
-                  <Glyph icon={ACCOUNT_ICON[t]} size="sm" color={ACCOUNT_COLOR[t]} />
-                  <span>{ACCOUNT_TYPE_LABEL[t]}</span>
-                </button>
-              ))}
-            </div>
-            <div className="form-row">
-              <Field label="Account name">
-                <TextInput value={accName} onChange={(e) => setAccName(e.target.value)} placeholder={ACCOUNT_TYPE_LABEL[accType]} maxLength={40} />
-              </Field>
-              <Field label={accType === 'credit' ? 'Currently owed' : 'Balance today'}>
-                <MoneyInput value={accBal} onChange={setAccBal} />
-              </Field>
-            </div>
+            <p className="onb-sub">Add every place you keep money — cash, each bank, bKash, Nagad, Rocket. Type what each has today.</p>
+            {!sample && (
+              <>
+                <div className="onb-accs">
+                  {drafts.map((d) => (
+                    <div key={d.key} className="onb-acc">
+                      <Glyph icon={ACCOUNT_ICON[d.type]} size="sm" color={ACCOUNT_COLOR[d.type]} />
+                      <div className="onb-acc-fields">
+                        <input
+                          className="onb-acc-name"
+                          aria-label={`${ACCOUNT_TYPE_LABEL[d.type]} account name`}
+                          value={d.name}
+                          maxLength={40}
+                          placeholder={ACCOUNT_TYPE_LABEL[d.type]}
+                          onChange={(e) => patchDraft(d.key, { name: e.target.value })}
+                        />
+                        <small>{d.type === 'credit' ? 'Credit card · amount owed' : GROUP_LABEL[GROUP_OF[d.type]]}</small>
+                      </div>
+                      <div className="onb-acc-bal">
+                        <MoneyInput value={d.balance} onChange={(v) => patchDraft(d.key, { balance: v })} placeholder={d.type === 'credit' ? 'Owed' : '0'} />
+                      </div>
+                      <button type="button" className="icon-btn icon-btn-sm" aria-label={`Remove ${d.name || ACCOUNT_TYPE_LABEL[d.type]}`} onClick={() => removeDraft(d.key)}>
+                        <Icon name="close" size={14} />
+                      </button>
+                    </div>
+                  ))}
+                  {drafts.length === 0 && <p className="onb-empty">No accounts yet — tap one below. You can also add them later.</p>}
+                </div>
+                <div className="onb-quick" role="group" aria-label="Add an account">
+                  {QUICK.map((q) => (
+                    <button key={q.type} type="button" className="chip" onClick={() => addDraft(q.type)}>
+                      <Icon name="plus" size={13} />
+                      {q.name}
+                    </button>
+                  ))}
+                </div>
+                <div className="onb-total">
+                  <span>
+                    {drafts.length} account{drafts.length === 1 ? '' : 's'}
+                  </span>
+                  <strong className="num">{withCur(formatMoney(draftTotal))}</strong>
+                </div>
+                {accErr && <p className="field-error">{accErr}</p>}
+              </>
+            )}
             <label className="onb-sample">
               <input type="checkbox" className="checkbox" checked={sample} onChange={(e) => setSample(e.target.checked)} />
               <span>

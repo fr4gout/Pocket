@@ -109,22 +109,37 @@ svg {
   border: 0;
 }
 
-/* Reduced motion: keep opacity feedback, drop movement */
+/* Reduced motion: keep short fades and colour feedback, drop movement and overshoot.
+   (Killing every duration made the app feel frozen on phones with "remove animations"
+   or battery saver on.) Movement distances come from --rise / --slide / --pop. */
+:root {
+  --rise: 14px;
+  --slide: 28px;
+  --pop: 1;
+}
 @media (prefers-reduced-motion: reduce) {
+  :root {
+    --rise: 0px;
+    --slide: 0px;
+    --pop: 0;
+  }
   *,
   *::before,
   *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
+}
+[data-motion='reduced'] {
+  --rise: 0px;
+  --slide: 0px;
+  --pop: 0;
 }
 [data-motion='reduced'] *,
 [data-motion='reduced'] *::before,
 [data-motion='reduced'] *::after {
-  animation-duration: 1ms !important;
-  transition-duration: 1ms !important;
+  animation-duration: 120ms !important;
+  animation-delay: 0ms !important;
+  transition-duration: 90ms !important;
 }
 
 /* Touch screens: no visible scrollbars (swipe to scroll, like native apps) */

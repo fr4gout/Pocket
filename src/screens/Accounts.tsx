@@ -6,6 +6,9 @@ import {
   balances,
   creditStatus,
   deletionBlockers,
+  GROUP_LABEL,
+  GROUP_OF,
+  GROUP_ORDER,
   netWorth,
   sortTx,
   summarize,
@@ -14,7 +17,7 @@ import {
   type AccountType,
   type Minor,
 } from '../engine';
-import { commit, del, now, put, uid, useApp } from '../data/store';
+import { commit, del, now, put, uid, updateSettings, useApp } from '../data/store';
 import { openTxForm, usePeriod } from '../data/ui';
 import { navigate, useRoute } from '../lib/hooks';
 import { LineChart, Spark } from '../ui/charts';
@@ -23,6 +26,7 @@ import { ACCOUNT_COLOR } from '../ui/colors';
 import { Menu, Sheet, useConfirm, useMenu } from '../ui/overlay';
 import { Badge, Button, Card, Empty, Field, Glyph, IconButton, Money, MoneyInput, PageHeader, Progress, SectionHead, Stat, TextInput, cx } from '../ui/primitives';
 import { TxRow } from './Transactions';
+import { CheckNudge, UpdateBalanceSheet, checkAge, checkLabel, CHECK_EVERY } from './Check';
 
 const TYPES = Object.keys(ACCOUNT_TYPE_LABEL) as AccountType[];
 
@@ -56,11 +60,12 @@ function AccountList({ onNew, sheet, closeSheet }: { onNew: () => void; sheet: {
   }, [ledger, t0]);
 
   const visible = ledger.accounts.filter((a) => showArchived || !a.archived).sort((a, b) => a.sort - b.sort);
-  const groups: { label: string; items: Account[] }[] = [
-    { label: 'Everyday', items: visible.filter((a) => ['cash', 'bank', 'bkash', 'nagad', 'rocket'].includes(a.type)) },
-    { label: 'Savings', items: visible.filter((a) => a.type === 'savings') },
-    { label: 'Credit cards', items: visible.filter((a) => a.type === 'credit') },
-  ].filter((g) => g.items.length);
+  const checkedAt = useApp((s) => s.settings.checkedAt);
+  const groups = GROUP_ORDER.map((g) => {
+    const items = visible.filter((a) => GROUP_OF[a.type] === g);
+    const total = items.filter((a) => !a.archived).reduce((sum, a) => sum + (bal.get(a.id) ?? 0), 0);
+    return { key: g, label: GROUP_LABEL[g], items, total };
+  }).filter((g) => g.items.length);
   const archivedCount = ledger.accounts.filter((a) => a.archived).length;
 
   return (
@@ -69,9 +74,16 @@ function AccountList({ onNew, sheet, closeSheet }: { onNew: () => void; sheet: {
         title="Accounts"
         sub="Balances are tracked manually. POCKET never connects to your bank."
         actions={
-          <Button variant="primary" icon="plus" onClick={onNew}>
-            Add account
-          </Button>
+          <>
+            {ledger.accounts.length > 0 && (
+              <Button variant="secondary" icon="scale" onClick={() => navigate('/check')}>
+                Balance check
+              </Button>
+            )}
+            <Button variant="primary" icon="plus" onClick={onNew}>
+              Add account
+            </Button>
+          </>
         }
       />
       {ledger.accounts.length === 0 ? (
@@ -83,10 +95,14 @@ function AccountList({ onNew, sheet, closeSheet }: { onNew: () => void; sheet: {
             <Stat label="Assets" value={<Money value={nw.assets} decimals="never" />} />
             <Stat label="Owed" value={<Money value={nw.liabilities} decimals="never" />} sub="Credit cards & negative balances" />
           </section>
+          <CheckNudge />
           {groups.map((g) => (
-            <section key={g.label} className="acc-group">
-              <h2 className="group-label">{g.label}</h2>
-              <div className="acc-grid">
+            <section key={g.key} className="acc-group">
+              <h2 className="group-label group-label-total">
+                <span>{g.label}</span>
+                <Money value={g.key === 'credit' ? -g.total : g.total} decimals="never" className={g.key === 'credit' && g.total < 0 ? 'is-neg' : undefined} />
+              </h2>
+              <div className="acc-grid stagger">
                 {g.items.map((a) => {
                   const b = bal.get(a.id) ?? 0;
                   const cs = a.type === 'credit' ? creditStatus(a, b) : null;
@@ -110,6 +126,10 @@ function AccountList({ onNew, sheet, closeSheet }: { onNew: () => void; sheet: {
                         </div>
                         <Spark values={sparks.get(a.id) ?? []} />
                       </div>
+                      {!a.archived && (() => {
+                        const age = checkAge(checkedAt, a, t0);
+                        return <span className={cx('acc-check', (age == null || age >= CHECK_EVERY) && 'is-due')}>{checkLabel(age)}</span>;
+                      })()}
                       {cs && cs.limit > 0 && (
                         <div className="acc-card-credit">
                           <Progress value={cs.utilisation} thin state={cs.utilisation > 0.9 ? 'over' : cs.utilisation > 0.5 ? 'near' : 'ok'} label="Credit used" />
@@ -141,6 +161,8 @@ function AccountDetail({ id, onEdit, sheet, closeSheet }: { id: string; onEdit: 
   const { range } = usePeriod();
   const m = useMenu();
   const confirm = useConfirm();
+  const [updating, setUpdating] = useState(false);
+  const checkedAt = useApp((s) => s.settings.checkedAt);
   const a = ledger.accounts.find((x) => x.id === id);
   const t0 = today();
   const data = useMemo(() => {
@@ -210,6 +232,9 @@ function AccountDetail({ id, onEdit, sheet, closeSheet }: { id: string; onEdit: 
                 Pay card
               </Button>
             )}
+            <Button variant="secondary" icon="scale" onClick={() => setUpdating(true)}>
+              Update balance
+            </Button>
             <Button variant="primary" icon="plus" onClick={() => openTxForm({ accountId: a.id })}>
               Add
             </Button>
@@ -233,9 +258,12 @@ function AccountDetail({ id, onEdit, sheet, closeSheet }: { id: string; onEdit: 
                 <span>{Math.round(cs.utilisation * 100)}% used</span>
               </>
             ) : (
-              <span>
-                Opening balance <Money value={a.openingBalance} />
-              </span>
+              <>
+                <span>
+                  Opening balance <Money value={a.openingBalance} />
+                </span>
+                <span>{checkLabel(checkAge(checkedAt, a, t0))}</span>
+              </>
             )}
           </div>
         </div>
@@ -269,6 +297,7 @@ function AccountDetail({ id, onEdit, sheet, closeSheet }: { id: string; onEdit: 
         anchor={m.anchor}
         onClose={m.close}
         items={[
+          { label: 'Update balance', icon: 'scale', onSelect: () => setUpdating(true) },
           { label: 'Edit account', icon: 'edit', onSelect: onEdit },
           { label: a.archived ? 'Unarchive' : 'Archive', icon: 'archive', onSelect: () => commit([put('accounts', { ...a, archived: !a.archived })], { undoable: a.archived ? 'Account restored' : 'Account archived' }) },
           'sep',
@@ -276,12 +305,14 @@ function AccountDetail({ id, onEdit, sheet, closeSheet }: { id: string; onEdit: 
         ]}
       />
       <AccountSheet open={sheet.open} id={sheet.id} onClose={closeSheet} />
+      <UpdateBalanceSheet open={updating} account={a} onClose={() => setUpdating(false)} />
     </div>
   );
 }
 
 export function AccountSheet({ open, id, onClose }: { open: boolean; id?: string; onClose: () => void }) {
   const ledger = useApp((s) => s.ledger);
+  const checkedAt = useApp((s) => s.settings.checkedAt);
   const acc = id ? ledger.accounts.find((a) => a.id === id) : undefined;
   const [name, setName] = useState('');
   const [type, setType] = useState<AccountType>('bank');
@@ -324,6 +355,7 @@ export function AccountSheet({ open, id, onClose }: { open: boolean; id?: string
     if (row.creditLimit === undefined) delete row.creditLimit;
     if (!row.label) delete row.label;
     await commit([put('accounts', row)], { undoable: acc ? 'Account updated' : 'Account added' });
+    if (!acc) await updateSettings({ checkedAt: { ...(checkedAt ?? {}), [row.id]: now() } });
     onClose();
   };
 
