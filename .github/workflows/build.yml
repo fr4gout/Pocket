@@ -1,8 +1,9 @@
 name: Build & Release
 
 # Builds the Windows installers (.exe + .msi) and the Android APK on GitHub's machines.
-# - Push to main / manual run → builds, attached as workflow artifacts.
-# - Push a tag like v1.0.0      → builds AND publishes a GitHub Release with the files.
+# Releasing: bump "version" in src-tauri/tauri.conf.json (and package.json) and push to main.
+# If no release exists for that version yet, this workflow tags it vX.Y.Z and publishes
+# a GitHub Release with the installers and APK. Pushing a v* tag also releases.
 on:
   push:
     branches: [main]
@@ -17,6 +18,29 @@ permissions:
   contents: write
 
 jobs:
+  version:
+    name: Version check
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "version=$V" >> $GITHUB_OUTPUT
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "release=true" >> $GITHUB_OUTPUT
+          elif [[ "$GITHUB_REF" == refs/heads/main ]] && ! gh release view "v$V" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "release=true" >> $GITHUB_OUTPUT
+            echo "New version v$V — will publish a release."
+          else
+            echo "release=false" >> $GITHUB_OUTPUT
+          fi
+
   test:
     name: Engine tests
     runs-on: ubuntu-latest
@@ -119,8 +143,8 @@ jobs:
 
   release:
     name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, android]
+    if: needs.version.outputs.release == 'true'
+    needs: [version, windows, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -128,7 +152,10 @@ jobs:
       - run: ls -la dist && (cd dist && sha256sum * > SHA256SUMS.txt)
       - uses: softprops/action-gh-release@v2
         with:
-          name: POCKET ${{ github.ref_name }}
+          tag_name: v${{ needs.version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: POCKET v${{ needs.version.outputs.version }}
+          make_latest: true
           generate_release_notes: true
           files: dist/*
           body: |
