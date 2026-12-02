@@ -36,8 +36,6 @@ for m in re.finditer(r'<node [^>]*>', x):
 tap() {
   for attempt in 1 2 3 4 5; do
     dismiss_anr
-    # Hide the on-screen keyboard if a previous step left it open (ESC, not Back).
-    adb shell dumpsys input_method 2>/dev/null | grep -q "mInputShown=true" && adb shell input keyevent 111 && sleep 1
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
     xy=$(python3 - "$1" <<'PY'
