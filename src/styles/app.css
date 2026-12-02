@@ -2877,29 +2877,32 @@
   }
 }
 
-/* Tab bar: sliding pill + icon pop */
-.tab-ind {
-  position: absolute;
-  left: 6px;
-  top: 6px;
-  width: calc((100% - 12px) / 5);
-  height: 32px;
-  pointer-events: none;
-  transition: transform 380ms var(--ease-spring), opacity 200ms;
+/* Tab bar: a pill exactly behind the active icon (grows in) + icon pop */
+.tab {
+  position: relative;
 }
-.tab-ind::before {
+.tab > * {
+  position: relative;
+  z-index: 1;
+}
+.tab::before {
   content: '';
   position: absolute;
   left: 50%;
-  top: 0;
+  /* tab padding (6px) + half the 21px icon − half the pill */
+  top: calc(6px + 10.5px - 14px);
   width: 54px;
-  height: 100%;
+  height: 28px;
   margin-left: -27px;
   border-radius: 999px;
-  background: var(--fill-press);
+  background: color-mix(in srgb, var(--accent, var(--text)) 18%, transparent);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 180ms var(--ease-out), transform 320ms var(--ease-spring);
 }
-.tab {
-  position: relative;
+.tab.is-active::before {
+  opacity: 1;
+  transform: scaleX(1);
 }
 .tab.is-active svg {
   animation: tab-pop 420ms var(--ease-spring);

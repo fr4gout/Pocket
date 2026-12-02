@@ -132,11 +132,8 @@ function tabActive(path: string, t: NavItem) {
 }
 
 function TabBar({ path }: { path: string }) {
-  const idx = MOBILE_TABS.findIndex((t) => t !== 'add' && tabActive(path, t));
   return (
     <nav className="tabbar mat-glass" aria-label="Main">
-      {/* Sliding pill behind the active tab — transform only, so it stays on the compositor. */}
-      <span className="tab-ind" aria-hidden style={{ transform: `translateX(${Math.max(0, idx) * 100}%)`, opacity: idx < 0 ? 0 : 1 }} />
       {MOBILE_TABS.map((t) =>
         t === 'add' ? (
           <button key="add" className="tab-add" aria-label="Add transaction" onClick={() => openTxForm()}>
