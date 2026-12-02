@@ -16,6 +16,11 @@ class MainActivity : TauriActivity() {
     super.onCreate(savedInstanceState)
     // Match the app background so the inset areas blend in, with light system-bar icons.
     window.decorView.setBackgroundColor(0xFF050505.toInt())
+    // Android ≤14 draws the bars itself; give them the app colour instead of the theme's purple.
+    @Suppress("DEPRECATION")
+    window.statusBarColor = 0xFF050505.toInt()
+    @Suppress("DEPRECATION")
+    window.navigationBarColor = 0xFF050505.toInt()
     WindowCompat.getInsetsController(window, window.decorView).apply {
       isAppearanceLightStatusBars = false
       isAppearanceLightNavigationBars = false

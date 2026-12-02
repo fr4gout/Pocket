@@ -103,4 +103,9 @@ npm run android:build    # → APK + AAB (sign before publishing)
   - an encrypted backup (confirmed to contain no plain text), restore, and wrong-passphrase rejection;
   - CSV export.
 
-**Built on GitHub Actions:** the Rust code compiles on Windows and Android, all 6 Rust tests pass (database round-trip, foreign keys, CHECK constraints, wrong-key rejection, PIN wrap/unwrap), and both the Windows installers and the APK are produced. The release builds haven't yet been tested by hand on a physical Windows PC or Android phone.
+**Checked on every build (GitHub Actions):**
+- **Windows:** Rust tests (database round-trip, foreign keys, CHECK constraints, wrong-key rejection, PIN wrap/unwrap), then the `.exe` and `.msi` installers.
+- **Desktop smoke test:** the real built app runs under a virtual display. It self-tests the encrypted storage (round-trip of every record type, an atomic batch with no partial writes, PIN lock, unlock, change and remove), then screenshots all 15 screens and fails the build if any screen is blank.
+- **Android:** the signed APK is installed on an emulator. CI taps through onboarding, Home, Activity, Monthly plan, More and the add sheet, screenshots each one, and fails on blank screens or crashes.
+
+Releases are only published when all of these pass.
