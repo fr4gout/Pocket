@@ -20,6 +20,7 @@ for attempt in 1 2 3; do
   echo "attempt $attempt: pid=[$PID] $FG"
   echo "$FG" | grep -q "$PKG" && break
 done
+adb exec-out screencap -p > shots/android-00a-launch.png
 sleep 10
 cap() { dismiss_anr; adb exec-out screencap -p > "shots/$1.png"; }
 
@@ -81,9 +82,12 @@ tap "Insights"; sleep 2; tap "Monthly plan"; sleep 2; cap android-05-plan
 tap "More"; sleep 2; cap android-06-more
 tap "Add transaction"; sleep 2; cap android-07-add
 
-adb logcat -d | grep -iE "AndroidRuntime|FATAL|SIGSEGV|SIGABRT|libc  |DEBUG   |chromium|Console|Tauri|RustStdoutStderr|pocket" | grep -v nativeloader | tail -200 > shots/android-logcat.txt || true
-echo "--- crash lines ---"; grep -iE "FATAL|AndroidRuntime|SIG(SEGV|ABRT)" shots/android-logcat.txt | head -20 || true
-echo "--- web console ---"; grep -iE "Console|chromium.*(error|Uncaught)" shots/android-logcat.txt | head -20 || true
+adb logcat -d -b crash > shots/android-crash.txt 2>/dev/null || true
+adb logcat -d | grep -v -iE "uiautomator|nativeloader|RuntimeInit|Using default boot image|lock profiling|Shutting down VM|Calling main entry" \
+  | grep -iE "pocket|FATAL|AndroidRuntime|ActivityManager|ActivityTaskManager|chromium|Console|Tauri|RustStdoutStderr|DEBUG" | tail -300 > shots/android-logcat.txt || true
+echo "--- crash buffer ---"; head -60 shots/android-crash.txt
+echo "--- app lifecycle ---"; grep -iE "pocket" shots/android-logcat.txt | grep -iE "died|crash|kill|ANR|Force|finish|Start proc|Displayed" | head -20 || true
+echo "--- web console ---"; grep -iE "Console|Uncaught" shots/android-logcat.txt | head -20 || true
 status=0
 for f in shots/*.png; do
   sd=$(python3 -c "
