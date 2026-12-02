@@ -1415,5 +1415,19 @@ input[type='date']::-webkit-calendar-picker-indicator {
   max-width: 100%;
 }
 .txf-amount .money-lg .input {
-  max-width: calc(100% - 40px);
+  max-width: calc(100% - 48px);
+}
+.money-symbol {
+  display: inline-flex;
+  align-items: center;
+}
+.money-symbol .cur {
+  width: 0.9em;
+  height: 0.9em;
+  stroke-width: 2.1;
+}
+.money-lg .money-symbol .cur {
+  width: 0.72em;
+  height: 0.72em;
+  color: var(--text-3);
 }

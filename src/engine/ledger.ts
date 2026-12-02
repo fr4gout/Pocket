@@ -1,3 +1,4 @@
+import { formatMoney } from './money';
 import { addDays, diffDays, inRange, monthKey, monthRange, nextOccurrence, shiftMonth, toISO, fromISO } from './dates';
 import type {
   Account,
@@ -431,7 +432,7 @@ export function validateTransaction(draft: TxDraft, ledger: Ledger): Record<stri
       if (original.type !== 'expense') errors.refundOf = 'Only purchases can be refunded';
       else {
         const left = refundableRemaining(original, ledger.transactions, draft.id);
-        if (draft.amount > left) errors.amount = `Refund can't exceed the ${(left / 100).toFixed(2)} still unrefunded`;
+        if (draft.amount > left) errors.amount = `Refund can't exceed the ${formatMoney(left)} still unrefunded`;
       }
     }
   }

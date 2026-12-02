@@ -136,7 +136,7 @@ export function MoneyInput({
   return (
     <div className={cx('input-wrap money', large && 'money-lg', invalid && 'is-invalid')}>
       <span className="money-symbol" aria-hidden>
-        ৳
+        <Cur />
       </span>
       <input
         id={id}
@@ -146,6 +146,9 @@ export function MoneyInput({
         autoFocus={autoFocus}
         placeholder={placeholder}
         value={text}
+        // Large amount: the field hugs its text so the ৳ sign sits right next to the number
+        // (CSS field-sizing isn't available in every WebView).
+        style={large ? { width: `${Math.max(1, (text || placeholder).length) * 0.62 + 0.6}em` } : undefined}
         aria-invalid={invalid || undefined}
         aria-describedby={f?.describedBy}
         aria-label={f ? undefined : 'Amount'}
@@ -161,9 +164,15 @@ export function MoneyInput({
           if (v != null) setText(formatMoney(v, { symbol: false }));
         }}
         onFocus={(e) => {
+          // Swap to the plain number and select it in the same tick, so whatever the user
+          // types next replaces the old amount instead of being appended to it.
           const v = parseMoney(text);
-          if (v != null) setText(trimZeros(toDecimalString(v)));
-          requestAnimationFrame(() => e.target.select());
+          if (v != null) {
+            const raw = trimZeros(toDecimalString(v));
+            e.target.value = raw;
+            setText(raw);
+          }
+          e.target.select();
         }}
       />
     </div>
