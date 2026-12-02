@@ -37,6 +37,8 @@ function useAppearance() {
     root.dataset.effects = settings.effects === 'reduced' || (settings.effects === 'auto' && lowPowerDevice()) ? 'reduced' : 'full';
     root.dataset.motion = settings.motion === 'reduced' ? 'reduced' : 'system';
     root.dataset.palette = settings.palette ?? 'mono';
+    // Touch devices (phones, tablets, emulators): native-feeling scrolling without scrollbars.
+    root.dataset.touch = navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches ? 'true' : 'false';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#FAFAFA' : '#050505');
   }, [settings.theme, settings.effects, settings.motion, settings.palette, prefersLight, phase]);
 }

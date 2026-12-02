@@ -1385,3 +1385,35 @@ input[type='date']::-webkit-calendar-picker-indicator {
   border: 1px solid var(--border);
   box-shadow: var(--shadow-2);
 }
+
+/* Nothing inside a sheet may scroll sideways; long labels shrink instead of overflowing */
+.sheet,
+.sheet-body {
+  overflow-x: hidden;
+  min-width: 0;
+}
+.sheet-body > *,
+.txf > *,
+.form-stack > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.segmented-item {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chips {
+  max-width: 100%;
+}
+.chip {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.txf-amount .money-lg {
+  max-width: 100%;
+}
+.txf-amount .money-lg .input {
+  max-width: calc(100% - 40px);
+}
