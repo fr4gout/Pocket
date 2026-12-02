@@ -16,5 +16,5 @@
     "allowImportingTsExtensions": false,
     "types": ["vite/client"]
   },
-  "include": ["src", "tests"]
+  "include": ["src"]
 }

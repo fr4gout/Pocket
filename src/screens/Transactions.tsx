@@ -11,7 +11,7 @@ import {
   type Transaction,
   type TxType,
 } from '../engine';
-import { commit, del, useApp } from '../data/store';
+import { commit, del, now, put, useApp } from '../data/store';
 import { editTx, openTxForm, showTx, usePeriod, useUI, setUI } from '../data/ui';
 import { useIsMobile } from '../lib/hooks';
 import { Icon } from '../ui/icons';
@@ -138,6 +138,8 @@ export function Transactions() {
   };
 
   const filtersActive = filter !== 'all' || account || category || q;
+  const untrackedId = ledger.categories.find((c) => c.kind === 'expense' && c.name === 'Untracked')?.id;
+  const untracked = untrackedId ? ledger.transactions.filter((t) => t.categoryId === untrackedId) : [];
 
   return (
     <div className="page">
@@ -157,6 +159,18 @@ export function Transactions() {
           </>
         }
       />
+      {untracked.length > 0 && category !== untrackedId && (
+        <button type="button" className="check-nudge card mat-solid" onClick={() => { setCategory(untrackedId!); setScope('all'); setFilter('all'); }}>
+          <Glyph icon="untracked" size="sm" />
+          <span className="check-nudge-text">
+            <strong>
+              {untracked.length} forgotten {untracked.length === 1 ? 'expense' : 'expenses'} to sort out
+            </strong>
+            <small>Found by balance checks. Tap one and pick what it was — your reports get more accurate.</small>
+          </span>
+          <Icon name="chevronRight" size={16} className="muted" />
+        </button>
+      )}
       <div className="toolbar">
         <TextInput icon="search" placeholder="Search description, merchant, amount…" value={q} onChange={(e) => setQ(e.target.value)} className="toolbar-search" aria-label="Search transactions" />
         <Segmented
@@ -308,6 +322,31 @@ export function TxDetailSheet() {
           <TxAmount type={tx.type} amount={tx.amount} className="txd-amount" />
           <span className="txd-title">{txTitle(tx, ledger)}</span>
         </div>
+        {cat && (cat.name === 'Untracked' || cat.name === 'Untracked income') && (
+          <div className="txd-sort">
+            <strong>{tx.type === 'expense' ? 'What did you spend this on?' : 'Where did this money come from?'}</strong>
+            <small>Pick a category. A rough guess is better than nothing.</small>
+            <div className="chips">
+              {ledger.categories
+                .filter((c) => c.kind === cat.kind && !c.archived && c.id !== cat.id && c.name !== 'Untracked' && c.name !== 'Untracked income')
+                .map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    className="chip"
+                    style={{ '--g': categoryColor(c) } as React.CSSProperties}
+                    onClick={async () => {
+                      const desc = /^Untracked (spending|money in)$/.test(tx.description) ? '' : tx.description;
+                      await commit([put('transactions', { ...tx, categoryId: c.id, description: desc, updatedAt: now() })], { undoable: `Saved as ${c.name}` });
+                    }}
+                  >
+                    <Icon name={c.icon} size={14} />
+                    {c.name}
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
         <dl className="kv">
           <div>
             <dt>Date</dt>

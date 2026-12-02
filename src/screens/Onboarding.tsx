@@ -197,6 +197,10 @@ export function Onboarding() {
                     </button>
                   ))}
                 </div>
+                <p className="onb-hint">
+                  <Icon name="scale" size={14} />
+                  <span>Not sure of the exact amount? Put your best guess. Later, a quick Balance check fixes it and catches anything you forgot to record.</span>
+                </p>
                 <div className="onb-total">
                   <span>
                     {drafts.length} account{drafts.length === 1 ? '' : 's'}

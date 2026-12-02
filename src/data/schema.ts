@@ -70,6 +70,7 @@ export const SettingsZ = z
     onboarded: z.boolean(),
     lastBackupAt: z.string().optional(),
     checkedAt: z.record(z.string().max(64), z.string().max(40)).optional(),
+    checkSnoozedUntil: z.string().max(10).optional(),
   })
   .partial();
 

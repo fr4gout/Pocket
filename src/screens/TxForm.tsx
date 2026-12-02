@@ -3,6 +3,7 @@ import {
   GROUP_LABEL,
   GROUP_OF,
   formatMoney,
+  balances,
   suggestedFee,
   transferFee,
   fmtDate,
@@ -72,6 +73,11 @@ export function TxFormSheet() {
   const editing = form.editId ? ledger.transactions.find((t) => t.id === form.editId) : undefined;
 
   const accounts = ledger.accounts.filter((a) => !a.archived || a.id === editing?.accountId || a.id === editing?.toAccountId);
+  const bal = useMemo(() => balances(ledger), [ledger]);
+  const hideAmounts = useApp((s) => s.settings.hideAmounts);
+  // Show each account's balance in the picker so you can see where money is before choosing.
+  const accLabel = (a: { id: string; name: string; type: string }) =>
+    hideAmounts ? a.name : `${a.name} · ${formatMoney(a.type === 'credit' ? -(bal.get(a.id) ?? 0) : bal.get(a.id) ?? 0)}${a.type === 'credit' ? ' owed' : ''}`;
   const lastAccount = useMemo(() => sortTx(ledger.transactions)[0]?.accountId, [ledger.transactions]);
 
   const [type, setType] = useState<TxType>('expense');
@@ -279,7 +285,7 @@ export function TxFormSheet() {
               onChange={setAccountId}
               placeholder="Choose account"
               invalid={!!errors.accountId}
-              options={accounts.map((a) => ({ value: a.id, label: a.name, group: GROUP_LABEL[GROUP_OF[a.type]] }))}
+              options={accounts.map((a) => ({ value: a.id, label: accLabel(a), group: GROUP_LABEL[GROUP_OF[a.type]] }))}
             />
           </Field>
           {type === 'transfer' ? (
@@ -289,7 +295,7 @@ export function TxFormSheet() {
                 onChange={setToAccountId}
                 placeholder="Choose account"
                 invalid={!!errors.toAccountId}
-                options={accounts.filter((a) => a.id !== accountId).map((a) => ({ value: a.id, label: a.name, group: GROUP_LABEL[GROUP_OF[a.type]] }))}
+                options={accounts.filter((a) => a.id !== accountId).map((a) => ({ value: a.id, label: accLabel(a), group: GROUP_LABEL[GROUP_OF[a.type]] }))}
               />
             </Field>
           ) : (

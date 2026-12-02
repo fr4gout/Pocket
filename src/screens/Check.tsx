@@ -103,6 +103,7 @@ export function BalanceCheck() {
   );
   const [typed, setTyped] = useState<Record<ID, Minor | null>>({});
   const [saving, setSaving] = useState(false);
+  const [result, setResult] = useState<{ missing: Minor; extra: Minor; count: number } | null>(null);
 
   const rows = accounts.map((a) => {
     const expected = bal.get(a.id) ?? 0;
@@ -133,8 +134,10 @@ export function BalanceCheck() {
       const next = { ...(checkedAt ?? {}) };
       for (const r of entered) next[r.a.id] = stamp;
       await updateSettings({ checkedAt: next });
+      setResult({ missing, extra, count: entered.length });
       setTyped({});
-      if (!ops.length) navigate('/accounts');
+      window.scrollTo?.({ top: 0 });
+      document.querySelector('.content')?.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
     }
@@ -153,6 +156,37 @@ export function BalanceCheck() {
   return (
     <div className="page narrow check-page">
       <PageHeader back={() => navigate('/accounts')} title="Balance check" sub="Open your wallet, bank and bKash/Nagad apps and type what each really has. Any difference is recorded so nothing you forgot goes missing." />
+      {result && (
+        <Card className="check-result" pad>
+          <Glyph icon="check" size="md" />
+          <div className="check-result-text">
+            <strong>
+              {result.missing === 0 && result.extra === 0 ? 'All balances match. Great tracking!' : `Checked ${result.count} account${result.count === 1 ? '' : 's'} — balances now match`}
+            </strong>
+            {result.missing > 0 && (
+              <span>
+                <Money value={result.missing} /> you'd forgotten is now in your spending as “Untracked”.
+              </span>
+            )}
+            {result.extra > 0 && (
+              <span>
+                <Money value={result.extra} /> extra was added as income.
+              </span>
+            )}
+          </div>
+          <div className="check-result-actions">
+            {result.missing > 0 && (
+              <Button variant="primary" size="sm" onClick={() => navigate('/transactions')}>
+                Sort what it was
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => setResult(null)}>
+              Done
+            </Button>
+          </div>
+        </Card>
+      )}
+      {!(result && !entered.length) && (
       <Card className="check-summary" pad>
         <div className="check-summary-row">
           <div>
@@ -174,7 +208,18 @@ export function BalanceCheck() {
           <span>Missing money is saved as “Untracked” spending, so your spending totals stay honest. Tap it later in Transactions to change the category.</span>
         </p>
       </Card>
-      <div className="check-list stagger">
+      )}
+      <div
+        className="check-list stagger"
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return;
+          e.preventDefault();
+          const inputs = [...e.currentTarget.querySelectorAll<HTMLInputElement>('.check-input input')];
+          const next = inputs[inputs.indexOf(e.target) + 1];
+          if (next) next.focus();
+          else e.target.blur();
+        }}
+      >
         {rows.map(({ a, expected, v, diff, age }) => {
           const group = GROUP_OF[a.type];
           const head = group !== lastGroup ? GROUP_LABEL[group] : null;
@@ -197,7 +242,7 @@ export function BalanceCheck() {
                   )}
                 </div>
                 <div className="check-input">
-                  <MoneyInput value={v ?? null} onChange={(x) => setTyped((t) => ({ ...t, [a.id]: x }))} placeholder={hidden ? '••••' : a.type === 'credit' ? 'Owed now' : 'Real balance'} allowNegative={a.type !== 'credit'} />
+                  <MoneyInput value={v ?? null} onChange={(x) => { setResult(null); setTyped((t) => ({ ...t, [a.id]: x })); }} placeholder={hidden ? '••••' : a.type === 'credit' ? 'Owed now' : 'Real balance'} allowNegative={a.type !== 'credit'} />
                   <button type="button" className={cx('chip check-same', diff === 0 && 'is-active')} onClick={() => setTyped((t) => ({ ...t, [a.id]: toDisplay(a, expected) }))}>
                     Same
                   </button>
@@ -324,10 +369,12 @@ export function UpdateBalanceSheet({ open, account, onClose }: { open: boolean; 
 export function CheckNudge({ compact }: { compact?: boolean }) {
   const ledger = useApp((s) => s.ledger);
   const checkedAt = useApp((s) => s.settings.checkedAt);
-  const due = dueForCheck(ledger, checkedAt, today());
-  if (!due.length) return null;
+  const snoozed = useApp((s) => s.settings.checkSnoozedUntil);
+  const t0 = today();
+  const due = dueForCheck(ledger, checkedAt, t0);
+  if (!due.length || (snoozed && snoozed >= t0)) return null;
   return (
-    <button type="button" className={cx('check-nudge card mat-solid', compact && 'is-compact')} onClick={() => navigate('/check')}>
+    <div className={cx('check-nudge card mat-solid', compact && 'is-compact')} role="button" tabIndex={0} onClick={() => navigate('/check')} onKeyDown={(e) => e.key === 'Enter' && navigate('/check')}>
       <Glyph icon="scale" size="sm" />
       <span className="check-nudge-text">
         <strong>Time for a balance check</strong>
@@ -335,7 +382,20 @@ export function CheckNudge({ compact }: { compact?: boolean }) {
           {due.length === 1 ? `${due[0].name} hasn't` : `${due.length} accounts haven't`} been checked in a week. Catch spending you forgot to add.
         </small>
       </span>
-      <Badge tone="strong">Check</Badge>
-    </button>
+      <span className="check-nudge-actions">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation();
+            // Hide the reminder until tomorrow.
+            void updateSettings({ checkSnoozedUntil: t0 });
+          }}
+        >
+          Later
+        </Button>
+        <Badge tone="strong">Check</Badge>
+      </span>
+    </div>
   );
 }
