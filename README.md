@@ -51,7 +51,21 @@ tests/          Engine unit tests (Vitest/Node) · e2e flows (Playwright)
 
 **Materials**: four levels (solid → subtle → glass → elevated). Blur is used only on overlays and navigation, never on data. Low-end Android phones, reduced-transparency settings and webviews without blur support fall back to solid surfaces.
 
-## Build
+## Download
+
+Get the latest **Windows installer (.exe / .msi)** and **Android APK** from [Releases](https://github.com/fr4gout/Pocket/releases/latest).
+
+## Releasing a new version
+
+GitHub Actions (`.github/workflows/build.yml`) builds everything in the cloud, so no local Android Studio is needed:
+
+1. Bump `version` in `src-tauri/tauri.conf.json` and `package.json` (e.g. `1.0.1`).
+2. Push to `main`.
+3. The workflow runs the tests, builds the Windows `.exe`/`.msi` and a signed APK, then publishes release `v1.0.1`.
+
+Android signing uses three repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. If they're missing, the APK is signed with a temporary key, which works but won't install over a previous version.
+
+## Build locally
 
 Requirements: Node 20+, Rust (stable), and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/).
 SQLCipher is built with OpenSSL from source, which needs **Perl**: on Windows install [Strawberry Perl](https://strawberryperl.com/).
@@ -89,4 +103,4 @@ npm run android:build    # → APK + AAB (sign before publishing)
   - an encrypted backup (confirmed to contain no plain text), restore, and wrong-passphrase rejection;
   - CSV export.
 
-**Not checked here:** this environment couldn't download Rust crates or npm packages. So the Rust code (`src-tauri/`) hasn't been compiled yet, the Windows installer and Android APK haven't been built yet, and Vitest, Vite, Playwright and `tsc` have only been run through equivalents (Node's test runner, esbuild, Python Playwright). Run the build steps above on your machine. The first `cargo build` is the first real compile of the Rust side, so fix anything it reports before building the installer and APK.
+**Built on GitHub Actions:** the Rust code compiles on Windows and Android, all 6 Rust tests pass (database round-trip, foreign keys, CHECK constraints, wrong-key rejection, PIN wrap/unwrap), and both the Windows installers and the APK are produced. The release builds haven't yet been tested by hand on a physical Windows PC or Android phone.
