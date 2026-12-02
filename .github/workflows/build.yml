@@ -1,0 +1,143 @@
+name: Build & Release
+
+# Builds the Windows installers (.exe + .msi) and the Android APK on GitHub's machines.
+# - Push to main / manual run → builds, attached as workflow artifacts.
+# - Push a tag like v1.0.0      → builds AND publishes a GitHub Release with the files.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Engine tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install --no-audit --no-fund
+      - run: npx vitest run
+
+  windows:
+    name: Windows (.exe + .msi)
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: 'src-tauri -> target' }
+      - run: npm install --no-audit --no-fund
+      - name: Rust tests (database, encryption, foreign keys)
+        working-directory: src-tauri
+        run: cargo test --release
+      - name: Build installers
+        run: npx tauri build
+      - name: Collect
+        shell: pwsh
+        run: |
+          $v = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName "out/POCKET_${v}_windows_x64-setup.exe"
+          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/msi/*.msi | Select-Object -First 1).FullName "out/POCKET_${v}_windows_x64.msi"
+          Get-ChildItem out
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: out/*, if-no-files-found: error }
+
+  android:
+    name: Android (.apk)
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: 27.2.12479018
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - name: Install NDK, platform and build tools
+        run: |
+          sdkmanager --install "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> $GITHUB_ENV
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/${NDK_VERSION}" >> $GITHUB_ENV
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/${NDK_VERSION}" >> $GITHUB_ENV
+          echo "$ANDROID_HOME/ndk/${NDK_VERSION}/toolchains/llvm/prebuilt/linux-x86_64/bin" >> $GITHUB_PATH
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: 'src-tauri -> target' }
+      - run: npm install --no-audit --no-fund
+      - name: Generate Android project
+        run: |
+          npx tauri android init --ci
+          npx tauri icon src-tauri/icons/icon.png
+      - name: Build APK
+        run: npx tauri android build --apk --target aarch64 armv7 x86_64
+      - name: Sign APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -e
+          V=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          UNSIGNED=$(find src-tauri/gen/android/app/build/outputs/apk -name '*universal*release*unsigned*.apk' | head -1)
+          [ -n "$UNSIGNED" ] || UNSIGNED=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
+          echo "Unsigned APK: $UNSIGNED"
+          BT=$ANDROID_HOME/build-tools/34.0.0
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.jks
+          else
+            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret — signing with a temporary key. Add the secrets so updates install over older versions."
+            KEYSTORE_PASSWORD=temporary-$(date +%s); KEY_ALIAS=pocket
+            keytool -genkeypair -keystore release.jks -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -dname "CN=POCKET temporary"
+          fi
+          mkdir -p out
+          $BT/zipalign -p -f 4 "$UNSIGNED" aligned.apk
+          $BT/apksigner sign --ks release.jks --ks-key-alias "$KEY_ALIAS" --ks-pass "pass:$KEYSTORE_PASSWORD" --key-pass "pass:$KEYSTORE_PASSWORD" \
+            --out "out/POCKET_${V}_android.apk" aligned.apk
+          $BT/apksigner verify --print-certs "out/POCKET_${V}_android.apk" | head -3
+          rm -f release.jks
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: out/*.apk, if-no-files-found: error }
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: ls -la dist && (cd dist && sha256sum * > SHA256SUMS.txt)
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: POCKET ${{ github.ref_name }}
+          generate_release_notes: true
+          files: dist/*
+          body: |
+            ## Download
+
+            | Platform | File |
+            |---|---|
+            | **Windows** (recommended) | `POCKET_*_windows_x64-setup.exe` |
+            | Windows (MSI, for managed installs) | `POCKET_*_windows_x64.msi` |
+            | **Android** 8.0+ | `POCKET_*_android.apk` — allow "Install unknown apps" for your browser/file manager |
+
+            Your data stays on your device, encrypted. Nothing is uploaded.
+            Verify downloads with `SHA256SUMS.txt`.
