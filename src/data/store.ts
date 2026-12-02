@@ -87,7 +87,8 @@ export async function boot() {
 async function afterUnlock() {
   const snap = await repo.load();
   const vault = await repo.status();
-  set({ vault, ledger: snap.ledger, settings: snap.settings, phase: 'ready' });
+  // Merge with defaults so data written by an older version (or an empty settings row) is always complete.
+  set({ vault, ledger: { ...emptyLedger(), ...snap.ledger }, settings: { ...defaultSettings, ...(snap.settings ?? {}) }, phase: 'ready' });
   await runRecurring();
 }
 

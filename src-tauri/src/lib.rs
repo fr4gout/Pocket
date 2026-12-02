@@ -39,6 +39,8 @@ pub fn run() {
             vault::vault_set_biometric,
             vault::vault_wipe,
             vault::write_file,
+            vault::selftest_enabled,
+            vault::selftest_log,
         ])
         .run(tauri::generate_context!())
         .expect("error while running POCKET");

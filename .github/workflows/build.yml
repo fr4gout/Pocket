@@ -6,7 +6,7 @@ name: Build & Release
 # a GitHub Release with the installers and APK. Pushing a v* tag also releases.
 on:
   push:
-    branches: [main]
+    branches: [main, 'ci/**']
     tags: ['v*']
   workflow_dispatch:
 
@@ -79,6 +79,29 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: out/*, if-no-files-found: error }
 
+  desktop-smoke:
+    name: Desktop smoke test (real app, every screen)
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: 'src-tauri -> target' }
+      - name: Linux webview + tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev xvfb imagemagick > /dev/null
+      - run: npm install --no-audit --no-fund
+      - run: npx tauri build --no-bundle
+      - name: Run app, self-test storage, screenshot every screen
+        run: bash scripts/desktop-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: desktop-screenshots, path: 'shots/*', if-no-files-found: warn }
+
   android:
     name: Android (.apk)
     needs: test
@@ -140,11 +163,30 @@ jobs:
           rm -f release.jks
       - uses: actions/upload-artifact@v4
         with: { name: android, path: out/*.apk, if-no-files-found: error }
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          pip install -q pillow
+      - name: Run APK on an emulator and screenshot
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/android-smoke.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android-screenshots, path: 'shots/*', if-no-files-found: warn }
 
   release:
     name: Publish GitHub Release
     if: needs.version.outputs.release == 'true'
-    needs: [version, windows, android]
+    needs: [version, windows, android, desktop-smoke]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

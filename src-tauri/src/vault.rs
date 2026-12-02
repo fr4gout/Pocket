@@ -362,3 +362,28 @@ pub fn write_file(path: String, bytes: Vec<u8>) -> R<()> {
     std::fs::write(p, bytes)?;
     Ok(())
 }
+
+/* ── CI smoke test hooks (inactive unless POCKET_SELFTEST is set) ─────────── */
+
+#[tauri::command]
+pub fn selftest_enabled() -> bool {
+    std::env::var("POCKET_SELFTEST").is_ok()
+}
+
+/// Appends a line to $POCKET_SELFTEST_OUT so the CI script can follow progress.
+#[tauri::command]
+pub fn selftest_log(line: String) -> R<()> {
+    if std::env::var("POCKET_SELFTEST").is_err() {
+        return Ok(());
+    }
+    println!("[selftest] {line}");
+    if let Ok(path) = std::env::var("POCKET_SELFTEST_OUT") {
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)?;
+        writeln!(f, "{line}")?;
+    }
+    Ok(())
+}

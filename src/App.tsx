@@ -109,7 +109,17 @@ export function App() {
   useAppearance();
   useAutoLock();
   useEffect(() => {
-    void boot();
+    (async () => {
+      const { selftestEnabled, runStorageSelftest, tour } = await import('./selftest');
+      if (await selftestEnabled()) {
+        const { repo } = await import('./data/store');
+        await runStorageSelftest(repo);
+        await boot();
+        void tour();
+        return;
+      }
+      await boot();
+    })();
   }, []);
 
   if (phase === 'boot') {

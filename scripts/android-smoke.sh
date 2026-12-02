@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Installs the release APK on an emulator, walks through onboarding with sample data,
+# visits the main tabs and screenshots each step. Fails on a blank screen.
+set -u
+mkdir -p shots
+PKG=app.pocket.finance
+adb install -r out/*.apk
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
+sleep 20
+cap() { adb exec-out screencap -p > "shots/$1.png"; }
+
+# Tap the centre of the first on-screen element whose text/content-desc contains $1.
+tap() {
+  for attempt in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+    xy=$(python3 - "$1" <<'PY'
+import re, sys
+t = sys.argv[1]
+x = open('ui.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node [^>]*>', x):
+    n = m.group(0)
+    txt = (re.search(r' text="([^"]*)"', n) or [None, ''])[1] + ' ' + (re.search(r'content-desc="([^"]*)"', n) or [None, ''])[1]
+    if t.lower() in txt.lower():
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', n)
+        if b:
+            x1, y1, x2, y2 = map(int, b.groups())
+            print((x1 + x2) // 2, (y1 + y2) // 2)
+            break
+PY
+)
+    if [ -n "$xy" ]; then adb shell input tap $xy; sleep 2; return 0; fi
+    sleep 2
+  done
+  echo "::warning::could not find '$1' on screen"
+  return 1
+}
+
+cap android-00-welcome
+tap "Get started"; cap android-01-name
+tap "Continue"
+tap "Explore with sample data"; cap android-02-account
+tap "Continue"
+tap "Skip for now"; sleep 6; cap android-03-home
+tap "Activity"; sleep 2; cap android-04-activity
+tap "Insights"; sleep 2; tap "Monthly plan"; sleep 2; cap android-05-plan
+tap "More"; sleep 2; cap android-06-more
+tap "Add transaction"; sleep 2; cap android-07-add
+
+adb logcat -d | grep -iE "chromium|console|Tauri|pocket" | tail -80 > shots/android-logcat.txt || true
+status=0
+for f in shots/*.png; do
+  sd=$(python3 -c "
+from PIL import Image, ImageStat
+im = Image.open('$f').convert('L'); print(ImageStat.Stat(im).stddev[0] / 255)" 2>/dev/null || echo 1)
+  echo "$f stddev=$sd"
+  awk -v s="$sd" 'BEGIN{ exit !(s < 0.02) }' && { echo "::error::$f looks blank"; status=1; }
+done
+exit $status
