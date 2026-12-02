@@ -61,6 +61,7 @@ export const SettingsZ = z
     theme: z.enum(['dark', 'light', 'system']),
     effects: z.enum(['auto', 'full', 'reduced']),
     motion: z.enum(['system', 'reduced']),
+    palette: z.enum(['mono', 'muted', 'apple', 'vivid']),
     cycleStartDay: z.number().int().min(1).max(28),
     lockEnabled: z.boolean(),
     biometric: z.boolean(),

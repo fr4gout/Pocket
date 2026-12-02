@@ -1,0 +1,94 @@
+/* ═══════════ Colour palettes ═══════════
+   Surfaces stay neutral; these only set semantic + category colours.
+   Selected with <html data-palette="…">. */
+
+/* Default: "Vivid" — bright, saturated (Tailwind-like) */
+:root {
+  --cat-0: #f97316; --cat-1: #a78bfa; --cat-2: #38bdf8; --cat-3: #f472b6;
+  --cat-4: #facc15; --cat-5: #4ade80; --cat-6: #fb7185; --cat-7: #2dd4bf;
+  --cat-8: #c084fc; --cat-9: #60a5fa; --cat-10: #fdba74; --cat-11: #a3e635;
+  --acc-cash: #34d399; --acc-bank: #60a5fa; --acc-bkash: #e2136e; --acc-nagad: #f7931e;
+  --acc-rocket: #a855f7; --acc-savings: #2dd4bf; --acc-credit: #a78bfa;
+}
+
+/* "Muted" — desaturated, calm, premium */
+[data-palette='muted'] {
+  --pos: #8fbf9f; --pos-soft: rgba(143, 191, 159, 0.14);
+  --neg: #d4908a; --neg-soft: rgba(212, 144, 138, 0.14);
+  --xfer: #8fa8c8; --xfer-soft: rgba(143, 168, 200, 0.14);
+  --refund: #8fbfba;
+  --warn: #d6b77a; --warn-soft: rgba(214, 183, 122, 0.14);
+  --accent: #b7b0d9; --accent-soft: rgba(183, 176, 217, 0.15);
+  --cat-0: #d6a27a; --cat-1: #a9a2cf; --cat-2: #8fb3c9; --cat-3: #c99bb0;
+  --cat-4: #d6c37a; --cat-5: #8fbf9f; --cat-6: #d4908a; --cat-7: #8fbfba;
+  --cat-8: #b49bc9; --cat-9: #8fa8c8; --cat-10: #d9b89a; --cat-11: #a9bf8a;
+  --acc-cash: #8fbf9f; --acc-bank: #8fa8c8; --acc-bkash: #c98aa3; --acc-nagad: #d6a27a;
+  --acc-rocket: #b49bc9; --acc-savings: #8fbfba; --acc-credit: #a9a2cf;
+}
+[data-theme='light'][data-palette='muted'] {
+  --pos: #4f8a63; --neg: #b45f58; --xfer: #4f6f96; --refund: #4f8a84; --warn: #a17a2e; --accent: #6a5fa8;
+}
+
+/* "Apple" — iOS system colours */
+[data-palette='apple'] {
+  --pos: #30d158; --pos-soft: rgba(48, 209, 88, 0.15);
+  --neg: #ff453a; --neg-soft: rgba(255, 69, 58, 0.15);
+  --xfer: #0a84ff; --xfer-soft: rgba(10, 132, 255, 0.15);
+  --refund: #64d2ff;
+  --warn: #ff9f0a; --warn-soft: rgba(255, 159, 10, 0.15);
+  --accent: #0a84ff; --accent-soft: rgba(10, 132, 255, 0.16);
+  --cat-0: #ff9f0a; --cat-1: #bf5af2; --cat-2: #64d2ff; --cat-3: #ff375f;
+  --cat-4: #ffd60a; --cat-5: #30d158; --cat-6: #ff453a; --cat-7: #66d4cf;
+  --cat-8: #5e5ce6; --cat-9: #0a84ff; --cat-10: #ac8e68; --cat-11: #32d74b;
+  --acc-cash: #30d158; --acc-bank: #0a84ff; --acc-bkash: #ff2d78; --acc-nagad: #ff9f0a;
+  --acc-rocket: #bf5af2; --acc-savings: #66d4cf; --acc-credit: #5e5ce6;
+}
+[data-theme='light'][data-palette='apple'] {
+  --pos: #248a3d; --neg: #d70015; --xfer: #0071e3; --refund: #0071a4; --warn: #c93400; --accent: #0071e3;
+}
+
+/* "Mono + one" — grayscale categories; colour only for money direction and alerts */
+[data-palette='mono'] {
+  --pos: #4ade80; --pos-soft: rgba(74, 222, 128, 0.13);
+  --neg: #f87171; --neg-soft: rgba(248, 113, 113, 0.13);
+  --xfer: #d4d4d4; --xfer-soft: rgba(255, 255, 255, 0.08);
+  --refund: #4ade80;
+  --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, 0.13);
+  --accent: #ffffff; --accent-soft: rgba(255, 255, 255, 0.1);
+  --cat-0: #e5e5e5; --cat-1: #bdbdbd; --cat-2: #d4d4d4; --cat-3: #a3a3a3;
+  --cat-4: #e5e5e5; --cat-5: #bdbdbd; --cat-6: #d4d4d4; --cat-7: #a3a3a3;
+  --cat-8: #e5e5e5; --cat-9: #bdbdbd; --cat-10: #d4d4d4; --cat-11: #a3a3a3;
+  --acc-cash: #d4d4d4; --acc-bank: #d4d4d4; --acc-bkash: #d4d4d4; --acc-nagad: #d4d4d4;
+  --acc-rocket: #d4d4d4; --acc-savings: #d4d4d4; --acc-credit: #d4d4d4;
+}
+[data-theme='light'][data-palette='mono'] {
+  --pos: #15803d; --neg: #b91c1c; --xfer: #404040; --refund: #15803d; --accent: #0a0a0a;
+  --cat-0: #404040; --cat-1: #525252; --cat-2: #404040; --cat-3: #525252; --cat-4: #404040; --cat-5: #525252;
+  --cat-6: #404040; --cat-7: #525252; --cat-8: #404040; --cat-9: #525252; --cat-10: #404040; --cat-11: #525252;
+  --acc-cash: #404040; --acc-bank: #404040; --acc-bkash: #404040; --acc-nagad: #404040; --acc-rocket: #404040; --acc-savings: #404040; --acc-credit: #404040;
+}
+
+/* Mono: on-track progress stays neutral; only "close" (amber) and "over" (red) get colour */
+[data-palette='mono'] .progress-fill,
+[data-palette='mono'] .progress-good .progress-fill {
+  background: var(--text-2) !important;
+}
+[data-palette='mono'] .progress-near .progress-fill {
+  background: var(--warn) !important;
+}
+[data-palette='mono'] .progress-over .progress-fill {
+  background: var(--neg) !important;
+}
+[data-palette='mono'] .ring-fill {
+  stroke: var(--text) !important;
+}
+[data-palette='mono'] .switch.is-on {
+  background: var(--text);
+  border-color: var(--text);
+}
+[data-palette='mono'] .switch.is-on .switch-thumb {
+  background: var(--bg);
+}
+[data-palette='mono'] .checkbox:checked::after {
+  border-color: var(--bg);
+}

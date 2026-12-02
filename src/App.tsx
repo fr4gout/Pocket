@@ -36,8 +36,9 @@ function useAppearance() {
     root.dataset.theme = theme;
     root.dataset.effects = settings.effects === 'reduced' || (settings.effects === 'auto' && lowPowerDevice()) ? 'reduced' : 'full';
     root.dataset.motion = settings.motion === 'reduced' ? 'reduced' : 'system';
+    root.dataset.palette = settings.palette ?? 'mono';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#FAFAFA' : '#050505');
-  }, [settings.theme, settings.effects, settings.motion, prefersLight, phase]);
+  }, [settings.theme, settings.effects, settings.motion, settings.palette, prefersLight, phase]);
 }
 
 /** Lock after the app has been in the background for `lockAfter` minutes. */

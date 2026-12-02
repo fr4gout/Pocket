@@ -26,6 +26,9 @@ export function Settings() {
           <Row title="Glass effects" sub="Auto uses solid surfaces on low-power devices and when the system asks for less transparency">
             <Segmented size="sm" label="Glass effects" value={s.effects} onChange={(v) => updateSettings({ effects: v })} options={[{ value: 'auto', label: 'Auto' }, { value: 'full', label: 'Full' }, { value: 'reduced', label: 'Solid' }]} />
           </Row>
+          <Row title="Colours" sub="Mono keeps everything grayscale and uses colour only for money in/out and alerts">
+            <Segmented size="sm" label="Colours" value={s.palette ?? 'mono'} onChange={(v) => updateSettings({ palette: v })} options={[{ value: 'mono', label: 'Mono' }, { value: 'muted', label: 'Muted' }, { value: 'apple', label: 'Apple' }, { value: 'vivid', label: 'Vivid' }]} />
+          </Row>
           <Row title="Reduce motion" sub="Turns off movement but keeps fades. Follows your system setting by default.">
             <Switch checked={s.motion === 'reduced'} onChange={(v) => updateSettings({ motion: v ? 'reduced' : 'system' })} label="Reduce motion" />
           </Row>

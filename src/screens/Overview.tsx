@@ -51,7 +51,7 @@ export function Overview() {
     const cats = new Map(ledger.categories.map((c) => [c.id, c]));
     const top = spend.slice(0, 5).map(([id, v]) => ({ id, name: cats.get(id)?.name ?? 'Uncategorised', value: v, icon: cats.get(id)?.icon, color: categoryColor(cats.get(id)) }));
     const otherVal = spend.slice(5).reduce((s, [, v]) => s + v, 0);
-    if (otherVal > 0) top.push({ id: 'other', name: `${spend.length - 5} more`, value: otherVal, icon: 'dots', color: '#6b7280' });
+    if (otherVal > 0) top.push({ id: 'other', name: `${spend.length - 5} more`, value: otherVal, icon: 'dots', color: 'var(--text-3)' });
     const cum = cumulativeSpend(ledger.transactions, range.from);
     // Trim the current series at today so the line doesn't flatline into the future.
     const current = isCurrent ? cum.current.filter((p) => p.date <= t0) : cum.current;

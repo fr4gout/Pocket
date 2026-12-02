@@ -14,6 +14,8 @@ export interface Settings {
   /** auto = full glass on capable devices, solid on low-end / reduced-transparency */
   effects: 'auto' | 'full' | 'reduced';
   motion: 'system' | 'reduced';
+  /** Colour palette. 'mono' = grayscale with colour only for money direction and alerts. */
+  palette: 'mono' | 'muted' | 'apple' | 'vivid';
   /** Day the budget month starts (1 = calendar month, 25 = salary cycle). */
   cycleStartDay: number;
   lockEnabled: boolean;
@@ -30,6 +32,7 @@ export const defaultSettings: Settings = {
   theme: 'dark',
   effects: 'auto',
   motion: 'system',
+  palette: 'mono',
   cycleStartDay: 1,
   lockEnabled: false,
   biometric: false,
