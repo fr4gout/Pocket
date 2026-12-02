@@ -9,8 +9,18 @@ adb shell settings put global window_animation_scale 0
 adb shell settings put global hide_error_dialogs 1 2>/dev/null || true
 sleep 40
 adb install -r out/*.apk
-adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
-sleep 20
+adb logcat -c
+ACT=$(adb shell cmd package resolve-activity --brief $PKG | tail -1 | tr -d '\r')
+echo "Launcher activity: $ACT"
+for attempt in 1 2 3; do
+  adb shell am start -W -n "$ACT" | tr -d '\r'
+  sleep 8
+  PID=$(adb shell pidof $PKG | tr -d '\r')
+  FG=$(adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | tr -d '\r')
+  echo "attempt $attempt: pid=[$PID] $FG"
+  echo "$FG" | grep -q "$PKG" && break
+done
+sleep 10
 cap() { dismiss_anr; adb exec-out screencap -p > "shots/$1.png"; }
 
 # Tap the centre of the first on-screen element whose text/content-desc contains $1.
@@ -71,7 +81,9 @@ tap "Insights"; sleep 2; tap "Monthly plan"; sleep 2; cap android-05-plan
 tap "More"; sleep 2; cap android-06-more
 tap "Add transaction"; sleep 2; cap android-07-add
 
-adb logcat -d | grep -iE "chromium|console|Tauri|pocket" | tail -80 > shots/android-logcat.txt || true
+adb logcat -d | grep -iE "AndroidRuntime|FATAL|SIGSEGV|SIGABRT|libc  |DEBUG   |chromium|Console|Tauri|RustStdoutStderr|pocket" | grep -v nativeloader | tail -200 > shots/android-logcat.txt || true
+echo "--- crash lines ---"; grep -iE "FATAL|AndroidRuntime|SIG(SEGV|ABRT)" shots/android-logcat.txt | head -20 || true
+echo "--- web console ---"; grep -iE "Console|chromium.*(error|Uncaught)" shots/android-logcat.txt | head -20 || true
 status=0
 for f in shots/*.png; do
   sd=$(python3 -c "
