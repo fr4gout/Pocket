@@ -6,6 +6,7 @@
   overflow: hidden;
 }
 .content {
+  container: content / inline-size;
   position: relative;
   overflow-y: auto;
   overflow-x: hidden;
@@ -2688,8 +2689,7 @@
 }
 
 /* ═══════════ Rendering performance ═══════════
-   Cards lay out and paint independently; cards outside the viewport are skipped
-   entirely (their last size is remembered, so scroll position never jumps). */
+   Cards lay out independently, so a change inside one doesn't relayout the page. */
 .card,
 .hero,
 .plan-card,
@@ -2697,19 +2697,45 @@
 .goal-card {
   contain: layout style;
 }
-.page > .card,
-.ov-grid > .card,
-.plan-col > .plan-card,
-.tx-group,
-.acc-group,
-.goal-grid > .goal-card,
-.two-col > .card,
-.stack > .card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 320px;
-}
 /* Hero lighting is drawn at a fixed size so resizing doesn't repaint the whole gradient */
 .hero {
   background-size: 1400px 420px, 1400px 420px, 100% 100%;
   background-repeat: no-repeat;
+}
+
+/* ═══════════ Content-width layout (sidebar-aware) ═══════════ */
+@container content (min-width: 700px) and (max-width: 1160px) {
+  .plan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .plan-col:nth-child(3) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .plan-col:nth-child(3) .plan-left {
+    grid-column: 1 / -1;
+  }
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .split-side {
+    position: static;
+  }
+}
+@container content (max-width: 980px) {
+  .ov-spending,
+  .ov-accounts,
+  .ov-recent,
+  .ov-budgets,
+  .ov-bills {
+    grid-column: span 12;
+  }
+}
+.sidebar-search span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }

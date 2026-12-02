@@ -19,7 +19,7 @@ import { useIsMobile } from '../lib/hooks';
 import { Icon } from '../ui/icons';
 import { categoryColor } from '../ui/colors';
 import { Sheet } from '../ui/overlay';
-import { Button, Field, MoneyInput, NativeSelect, Segmented, TextInput, cx } from '../ui/primitives';
+import { Button, Field, MoneyInput, NativeSelect, Segmented, TextInput, cx, withCur } from '../ui/primitives';
 
 const TYPES: { value: TxType; label: string }[] = [
   { value: 'expense', label: 'Expense' },
@@ -233,7 +233,7 @@ export function TxFormSheet() {
         </div>
 
         {type === 'refund' && (
-          <Field label="Refund for" error={errors.refundOf} hint={origin ? `${formatMoney(refundableRemaining(origin, ledger.transactions, editing?.id))} still refundable` : 'Linking keeps the purchase and refund together'} optional>
+          <Field label="Refund for" error={errors.refundOf} hint={origin ? <>{withCur(formatMoney(refundableRemaining(origin, ledger.transactions, editing?.id)))} still refundable</> : 'Linking keeps the purchase and refund together'} optional>
             <NativeSelect
               value={refundOf}
               onChange={(v) => {

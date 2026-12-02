@@ -7,7 +7,7 @@ import { commit, now, put, repo, replaceAll, snapshot, toast, uid, updateSetting
 import { Symbol } from '../ui/brand';
 import { Icon } from '../ui/icons';
 import { useConfirm } from '../ui/overlay';
-import { Badge, Button, Card, Field, NativeSelect, PageHeader, SectionHead, Segmented, TextInput, cx } from '../ui/primitives';
+import { Badge, Button, Card, Field, NativeSelect, PageHeader, SectionHead, Segmented, TextInput, cx, withCur } from '../ui/primitives';
 
 /* ════════════ CSV import & export ════════════ */
 
@@ -147,7 +147,7 @@ export function CsvScreen() {
                         <td className="num muted">{r.line}</td>
                         <td className="num">{r.draft ? fmtDate(r.draft.date) : '—'}</td>
                         <td>{r.draft?.description || r.draft?.merchant || '—'}</td>
-                        <td className="r num">{r.draft ? `${r.draft.type === 'expense' ? '−' : r.draft.type === 'transfer' ? '↔' : '+'} ${formatMoney(r.draft.amount)}` : '—'}</td>
+                        <td className="r num">{r.draft ? withCur(`${r.draft.type === 'expense' ? '−' : r.draft.type === 'transfer' ? '↔' : '+'} ${formatMoney(r.draft.amount)}`) : '—'}</td>
                         <td>{r.error ? <Badge tone="strong">{r.error}</Badge> : r.duplicate ? <Badge>Duplicate</Badge> : r.missing?.category ? <Badge tone="outline">No category</Badge> : <Badge tone="outline">OK</Badge>}</td>
                       </tr>
                     ))}

@@ -66,7 +66,7 @@ export const IconButton = forwardRef<HTMLButtonElement, { icon: IconName; label:
 const FieldCtx = createContext<{ id: string; describedBy?: string } | null>(null);
 const useFieldCtx = () => useContext(FieldCtx);
 
-export function Field({ label, error, hint, children, htmlFor, optional }: { label: string; error?: string; hint?: string; children: ReactNode; htmlFor?: string; optional?: boolean }) {
+export function Field({ label, error, hint, children, htmlFor, optional }: { label: string; error?: string; hint?: ReactNode; children: ReactNode; htmlFor?: string; optional?: boolean }) {
   const auto = 'f' + useId().replace(/:/g, '');
   const id = htmlFor ?? auto;
   const describedBy = error || hint ? `${id}-d` : undefined;

@@ -4,7 +4,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { formatMoney, fmtDate, fromISO, type Minor } from '../engine';
-import { useHidden } from './primitives';
+import { useHidden, withCur } from './primitives';
 
 function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
   const ref = useRef<T>(null);
@@ -155,7 +155,7 @@ export function LineChart({ series, height = 220, label, xFormat = 'day' }: { se
               <div key={s.name} className="chart-tip-row">
                 <span className={`chart-key chart-key-${s.style}`} />
                 <span>{s.name}</span>
-                <strong className="num">{hidden ? '••••' : formatMoney(s.points[hover].value)}</strong>
+                <strong className="num">{hidden ? '••••' : withCur(formatMoney(s.points[hover].value))}</strong>
               </div>
             ) : null,
           )}
@@ -268,17 +268,17 @@ export function FlowBars({ data, height = 220, label }: { data: { date: string; 
           <div className="chart-tip-row">
             <span className="chart-key chart-key-primary" />
             <span>Income</span>
-            <strong className="num">{hidden ? '••••' : formatMoney(data[hover].income)}</strong>
+            <strong className="num">{hidden ? '••••' : withCur(formatMoney(data[hover].income))}</strong>
           </div>
           <div className="chart-tip-row">
             <span className="chart-key chart-key-hatch" />
             <span>Spending</span>
-            <strong className="num">{hidden ? '••••' : formatMoney(data[hover].expense)}</strong>
+            <strong className="num">{hidden ? '••••' : withCur(formatMoney(data[hover].expense))}</strong>
           </div>
           <div className="chart-tip-row chart-tip-net">
             <span />
             <span>Net</span>
-            <strong className="num">{hidden ? '••••' : formatMoney(data[hover].income - data[hover].expense, { plus: true })}</strong>
+            <strong className="num">{hidden ? '••••' : withCur(formatMoney(data[hover].income - data[hover].expense, { plus: true }))}</strong>
           </div>
         </div>
       )}
@@ -301,7 +301,7 @@ export function RankBars({ items, total }: { items: { id: string; name: string; 
               {it.name}
             </span>
             <span className="rank-pct num">{total > 0 ? Math.round((it.value / total) * 100) : 0}%</span>
-            <span className="rank-val num">{hidden ? '••••' : formatMoney(it.value)}</span>
+            <span className="rank-val num">{hidden ? '••••' : withCur(formatMoney(it.value))}</span>
           </div>
           <div className="rank-track">
             <span className="rank-fill" style={{ transform: `scaleX(${revealed ? it.value / max : 0})`, transitionDelay: `${i * 45}ms`, background: it.color ?? 'var(--chart-1)' }} />

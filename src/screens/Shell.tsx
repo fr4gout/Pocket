@@ -6,7 +6,7 @@ import { getUI, openTxForm, setUI, showTx, usePeriod, useUI } from '../data/ui';
 import { navigate, useFocusTrap, useHotkey, useIsMobile, usePresence, useRoute } from '../lib/hooks';
 import { Lockup, Symbol } from '../ui/brand';
 import { Icon, type IconName } from '../ui/icons';
-import { IconButton, Kbd, cx } from '../ui/primitives';
+import { IconButton, Kbd, cx, withCur } from '../ui/primitives';
 import { txTitle } from './Transactions';
 
 export interface NavItem {
@@ -307,7 +307,7 @@ function CommandPalette() {
                 >
                   <Icon name={r.icon} size={16} />
                   <span>{r.label}</span>
-                  {r.hint && <span className="palette-hint num">{r.hint}</span>}
+                  {r.hint && <span className="palette-hint num">{withCur(r.hint)}</span>}
                 </button>
               </div>
             );

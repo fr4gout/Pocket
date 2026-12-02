@@ -16,7 +16,7 @@ import { editTx, openTxForm, showTx, usePeriod, useUI, setUI } from '../data/ui'
 import { useIsMobile } from '../lib/hooks';
 import { Icon } from '../ui/icons';
 import { Menu, Sheet, useConfirm, useMenu } from '../ui/overlay';
-import { Button, Empty, Glyph, Money, NativeSelect, PageHeader, Segmented, TextInput, TxAmount, cx } from '../ui/primitives';
+import { Button, Empty, Glyph, Money, withCur, NativeSelect, PageHeader, Segmented, TextInput, TxAmount, cx } from '../ui/primitives';
 import { PeriodSwitch } from './Shell';
 import { categoryColor } from '../ui/colors';
 
@@ -364,7 +364,7 @@ export function TxDetailSheet() {
               <dt>Refund of</dt>
               <dd>
                 <button className="link" onClick={() => showTx(origin.id)}>
-                  {txTitle(origin, ledger)} · {formatMoney(origin.amount)}
+                  {txTitle(origin, ledger)} · {withCur(formatMoney(origin.amount))}
                 </button>
               </dd>
             </div>
@@ -377,7 +377,7 @@ export function TxDetailSheet() {
                 <div className="kv-links">
                   {refunds.map((r) => (
                     <button key={r.id} className="link" onClick={() => showTx(r.id)}>
-                      {fmtDate(r.date)} · {formatMoney(r.amount)}
+                      {fmtDate(r.date)} · {withCur(formatMoney(r.amount))}
                     </button>
                   ))}
                 </div>

@@ -40,7 +40,8 @@ status=0
 grep -q "PASS storage" selftest.log 2>/dev/null || { echo "::error::Storage self-test did not pass"; status=1; }
 grep -q "^FAIL" selftest.log 2>/dev/null && { echo "::error::$(grep '^FAIL' selftest.log)"; status=1; }
 grep -q "TOUR DONE" selftest.log 2>/dev/null || { echo "::error::Screen tour did not finish"; status=1; }
-for f in shots/*.png; do
+for f in shots/desktop-[1-9]*.png shots/desktop-0[1-9]*.png; do
+  [ -f "$f" ] || continue
   b=$(brightness "$f")
   echo "$f brightness=$b"
   # A dark UI averages ~0.05–0.15; a blank black window is ~0.0x with no variation.

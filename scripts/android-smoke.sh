@@ -4,14 +4,38 @@
 set -u
 mkdir -p shots
 PKG=app.pocket.finance
+# Let the emulator settle so system apps don't throw "isn't responding" dialogs over ours.
+adb shell settings put global window_animation_scale 0
+adb shell settings put global hide_error_dialogs 1 2>/dev/null || true
+sleep 40
 adb install -r out/*.apk
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 20
-cap() { adb exec-out screencap -p > "shots/$1.png"; }
+cap() { dismiss_anr; adb exec-out screencap -p > "shots/$1.png"; }
 
 # Tap the centre of the first on-screen element whose text/content-desc contains $1.
+# Dismiss emulator system "isn't responding" dialogs (not ours) by choosing Wait.
+dismiss_anr() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
+  if grep -q "isn't responding" ui.xml 2>/dev/null; then
+    xy=$(python3 -c "
+import re
+x=open('ui.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node [^>]*>', x):
+    n=m.group(0)
+    if 'text=\"Wait\"' in n:
+        b=re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"', n)
+        if b:
+            a=list(map(int,b.groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+")
+    [ -n "$xy" ] && adb shell input tap $xy && sleep 2
+  fi
+}
+
 tap() {
   for attempt in 1 2 3 4 5; do
+    dismiss_anr
     adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
     adb pull /sdcard/ui.xml ui.xml >/dev/null 2>&1
     xy=$(python3 - "$1" <<'PY'

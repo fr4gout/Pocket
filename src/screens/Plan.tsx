@@ -9,7 +9,7 @@ import { openTxForm, usePeriod } from '../data/ui';
 import { useIsMobile } from '../lib/hooks';
 import { Icon } from '../ui/icons';
 import { Menu, Sheet, useMenu, type MenuItem } from '../ui/overlay';
-import { Button, Field, IconButton, Money, MoneyInput, NativeSelect, PageHeader, Progress, TextInput, cx, useHidden } from '../ui/primitives';
+import { Button, Cur, Field, IconButton, Money, MoneyInput, NativeSelect, PageHeader, Progress, TextInput, cx, useHidden } from '../ui/primitives';
 import { BillSheet } from './Bills';
 import { DebtSheet } from './Bills';
 import { GoalSheet } from './Goals';
@@ -106,7 +106,7 @@ export function Plan() {
               <div>
                 <dt>Currency</dt>
                 <dd>
-                  {CURRENCY.code} ({CURRENCY.symbol})
+                  {CURRENCY.code} (<Cur />)
                 </dd>
               </div>
               <div>
