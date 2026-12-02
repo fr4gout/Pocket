@@ -1,4 +1,5 @@
-import { test } from 'node:test';
+// Runs under Vitest (`npm test`) or plain Node (`node --import tsx --test tests/engine.test.ts`).
+const { test } = (await import(process.env.VITEST ? 'vitest' : 'node:test')) as { test: (name: string, fn: () => void) => void };
 import assert from 'node:assert/strict';
 import {
   addMonths,
@@ -271,7 +272,8 @@ test('monthly plan mirrors the budget sheet without double counting', () => {
   const left = p.cashflow.find((r) => r.key === 'left')!;
   assert.equal(left.budget, 22_000_00 - 2_000_00 - (3_500_00 + 2_500_00) - 2_000_00);
   assert.equal(left.actual, 21_000_00 - 1_500_00 - (2_500_00 + 900_00) - 2_000_00);
-  assert.equal(p.leftToSpend, p.startBalance + left.actual);
+  // Safe to spend: expected income 22,000 − spent (2,500 + 900 + 2,000 + 1,500) − still due (Internet 1,000 + savings 500)
+  assert.equal(p.leftToSpend, 22_000_00 - (2_500_00 + 900_00 + 2_000_00 + 1_500_00) - (1_000_00 + 0 + 500_00));
 });
 
 test('monthly plan respects custom cycle start day', () => {

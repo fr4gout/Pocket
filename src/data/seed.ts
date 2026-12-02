@@ -77,8 +77,9 @@ export function sampleLedger(): Ledger {
     const d = (day: number) => addDays(ms, day - 1);
     add({ type: 'income', amount: 62_000_00, accountId: bank, categoryId: cat('Salary'), date: d(1), description: 'Salary', merchant: 'Kite Games Studio' });
     if (m === 1) add({ type: 'income', amount: 8_500_00, accountId: bkash, categoryId: cat('Freelance'), date: d(18), description: 'Logo project', merchant: 'Fiverr' });
-    add({ type: 'transfer', amount: 6_000_00, accountId: bank, toAccountId: bkash, date: d(2), description: 'Top-up' });
-    add({ type: 'transfer', amount: 4_000_00, accountId: bank, toAccountId: cash, date: d(3), description: 'ATM withdrawal' });
+    add({ type: 'transfer', amount: 9_000_00, accountId: bank, toAccountId: bkash, date: d(2), description: 'Top-up' });
+    add({ type: 'transfer', amount: 1_500_00, accountId: bkash, toAccountId: nagad, date: d(15), description: 'Nagad top-up' });
+    add({ type: 'transfer', amount: 20_000_00, accountId: bank, toAccountId: cash, date: d(3), description: 'ATM withdrawal' });
     for (const b of bills) {
       if (b.cadence === 'yearly' && m !== 1) continue;
       add({ type: 'expense', amount: b.amount, accountId: b.accountId, categoryId: b.categoryId, date: d(b.anchorDay), description: b.name, billId: b.id });
@@ -114,23 +115,23 @@ export function sampleLedger(): Ledger {
   l.budgets = [
     { id: uid(), categoryId: cat('Salary'), amount: 62_000_00 },
     { id: uid(), categoryId: cat('Bonus'), amount: 0 },
-    { id: uid(), categoryId: cat('Food & dining'), amount: 6_500_00 },
-    { id: uid(), categoryId: cat('Market'), amount: 8_000_00 },
+    { id: uid(), categoryId: cat('Food & dining'), amount: 5_000_00 },
+    { id: uid(), categoryId: cat('Market'), amount: 7_000_00 },
     { id: uid(), categoryId: cat('Transport'), amount: 2_000_00 },
     { id: uid(), categoryId: cat('Family'), amount: 4_000_00 },
-    { id: uid(), categoryId: cat('Shopping'), amount: 5_000_00 },
-    { id: uid(), categoryId: cat('Entertainment'), amount: 1_500_00 },
+    { id: uid(), categoryId: cat('Shopping'), amount: 2_500_00 },
+    { id: uid(), categoryId: cat('Entertainment'), amount: 1_000_00 },
   ];
 
-  const laptop = { id: uid(), name: 'New laptop', target: 1_20_000_00, monthlyPlan: 6_000_00, deadline: addMonths(t0, 9), createdAt: stamp, archived: false };
-  const trip = { id: uid(), name: "Cox's Bazar trip", target: 25_000_00, monthlyPlan: 3_000_00, deadline: addMonths(t0, 4), createdAt: stamp, archived: false };
+  const laptop = { id: uid(), name: 'New laptop', target: 1_20_000_00, monthlyPlan: 3_000_00, deadline: addMonths(t0, 12), createdAt: stamp, archived: false };
+  const trip = { id: uid(), name: "Cox's Bazar trip", target: 25_000_00, monthlyPlan: 2_000_00, deadline: addMonths(t0, 6), createdAt: stamp, archived: false };
   const fund = { id: uid(), name: 'Emergency fund', target: 2_00_000_00, monthlyPlan: 5_000_00, createdAt: stamp, archived: false };
   l.goals = [laptop, trip, fund];
   for (let m = 0; m < 3; m++) {
     const d = addDays(addMonths(start, m, 1), 4);
     if (d > t0) continue;
-    l.goalEntries.push({ id: uid(), goalId: laptop.id, amount: 6_000_00, date: d });
-    l.goalEntries.push({ id: uid(), goalId: trip.id, amount: m === 2 ? 1_500_00 : 3_000_00, date: d });
+    l.goalEntries.push({ id: uid(), goalId: laptop.id, amount: 3_000_00, date: d });
+    l.goalEntries.push({ id: uid(), goalId: trip.id, amount: m === 2 ? 1_000_00 : 2_000_00, date: d });
     l.goalEntries.push({ id: uid(), goalId: fund.id, amount: 5_000_00, date: d });
   }
   l.goalEntries.push({ id: uid(), goalId: fund.id, amount: 40_000_00, date: start, note: 'Starting balance' });

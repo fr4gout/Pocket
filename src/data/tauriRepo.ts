@@ -34,7 +34,9 @@ export class TauriRepo implements Repo {
       // tauri-plugin-biometric (Android). Authentication gates release of the device-wrapped key.
       await invoke('plugin:biometric|authenticate', {
         reason: 'Unlock POCKET',
-        options: { allowDeviceCredential: false, cancelTitle: 'Use PIN', title: 'Unlock POCKET' },
+        allowDeviceCredential: false,
+        cancelTitle: 'Use PIN',
+        title: 'Unlock POCKET',
       });
       return await invoke<boolean>('vault_unlock_biometric');
     } catch {

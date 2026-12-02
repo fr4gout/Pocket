@@ -119,6 +119,19 @@
   --glass-solid: #151515;
   --scrim: rgba(0, 0, 0, 0.55);
 
+  /* Semantic colour — used only where colour carries meaning */
+  --pos: #34d399;          /* income, paid, on track */
+  --pos-soft: rgba(52, 211, 153, 0.14);
+  --neg: #fb7185;          /* spending, over budget, overdue */
+  --neg-soft: rgba(251, 113, 133, 0.14);
+  --xfer: #60a5fa;         /* transfers between own accounts */
+  --xfer-soft: rgba(96, 165, 250, 0.14);
+  --refund: #2dd4bf;
+  --warn: #fbbf24;         /* close to a limit */
+  --warn-soft: rgba(251, 191, 36, 0.14);
+  --accent: #818cf8;       /* focus of attention: balance line, selection */
+  --accent-soft: rgba(129, 140, 248, 0.16);
+
   /* Chart */
   --chart-1: #ffffff;
   --chart-2: #8a8a8a;
@@ -128,7 +141,17 @@
   --chart-grid: rgba(255, 255, 255, 0.06);
 
   --noise-opacity: 0.035;
-  --watermark: rgba(255, 255, 255, 0.025);
+  --watermark: rgba(255, 255, 255, 0.022);
+
+  /* Surface lighting: top-lit gradient, lit top edge, soft contact + ambient shadow */
+  --card-bg: linear-gradient(180deg, #151515 0%, #101010 60%, #0e0e0e 100%);
+  --card-border: rgba(255, 255, 255, 0.065);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.065), 0 1px 0 rgba(0, 0, 0, 0.6), 0 22px 44px -28px rgba(0, 0, 0, 0.95);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 0 rgba(0, 0, 0, 0.6), 0 28px 56px -26px rgba(0, 0, 0, 1);
+  --hero-bg: radial-gradient(900px 420px at 12% -30%, rgba(255, 255, 255, 0.11), transparent 62%),
+    radial-gradient(600px 300px at 100% 120%, rgba(255, 255, 255, 0.035), transparent 70%), linear-gradient(180deg, #1a1a1a, #0f0f0f);
+  --page-glow: radial-gradient(1100px 520px at 28% -12%, rgba(255, 255, 255, 0.06), transparent 65%),
+    radial-gradient(800px 400px at 105% 0%, rgba(255, 255, 255, 0.03), transparent 60%);
   color-scheme: dark;
 }
 
@@ -181,6 +204,18 @@
   --glass-solid: #ffffff;
   --scrim: rgba(10, 10, 10, 0.22);
 
+  --pos: #059669;
+  --pos-soft: rgba(5, 150, 105, 0.1);
+  --neg: #e11d48;
+  --neg-soft: rgba(225, 29, 72, 0.09);
+  --xfer: #2563eb;
+  --xfer-soft: rgba(37, 99, 235, 0.09);
+  --refund: #0d9488;
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.1);
+  --accent: #4f46e5;
+  --accent-soft: rgba(79, 70, 229, 0.1);
+
   --chart-1: #090909;
   --chart-2: #8a8a8a;
   --chart-3: #c4c4c4;
@@ -190,5 +225,12 @@
 
   --noise-opacity: 0.045;
   --watermark: rgba(0, 0, 0, 0.03);
+
+  --card-bg: linear-gradient(180deg, #ffffff 0%, #fdfdfd 100%);
+  --card-border: rgba(0, 0, 0, 0.07);
+  --card-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0, 0, 0, 0.04), 0 14px 34px -22px rgba(0, 0, 0, 0.2);
+  --card-shadow-hover: inset 0 1px 0 #fff, 0 2px 4px rgba(0, 0, 0, 0.05), 0 22px 44px -22px rgba(0, 0, 0, 0.26);
+  --hero-bg: radial-gradient(900px 420px at 12% -30%, rgba(255, 255, 255, 1), transparent 62%), linear-gradient(180deg, #ffffff, #f3f3f3);
+  --page-glow: radial-gradient(1100px 520px at 28% -12%, rgba(255, 255, 255, 0.9), transparent 65%);
   color-scheme: light;
 }

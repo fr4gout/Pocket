@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "POCKET main window: vault commands, save dialog. No network, no shell, no arbitrary file reads.",
+  "windows": ["main"],
+  "permissions": ["core:default", "dialog:allow-save"]
+}

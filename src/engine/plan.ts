@@ -48,7 +48,12 @@ export interface MonthlyPlan {
   expenses: PlanSection;
   debts: PlanSection;
   cashflow: CashflowRow[];
-  /** Money still free to spend this period: start + income − spending − bills − debt − savings. */
+  /**
+   * Safe to spend for the rest of the period:
+   * expected income (the larger of planned and received)
+   * − everything already spent (bills, expenses, debt payments, savings)
+   * − bills, debt payments and savings still planned but not yet made.
+   */
   leftToSpend: Minor;
   /** Planned version of the same figure. */
   plannedLeft: Minor;
@@ -223,7 +228,10 @@ export function monthlyPlan(ledger: Ledger, range: DateRange): MonthlyPlan {
     debts,
     cashflow,
     plannedLeft,
-    leftToSpend: startBalance + actualLeft,
+    leftToSpend:
+      Math.max(income.budget, income.actual) -
+      (spendActual + debts.actual + savings.actual) -
+      (Math.max(0, bills.budget - bills.actual) + Math.max(0, debts.budget - debts.actual) + Math.max(0, savings.budget - savings.actual)),
     debtRemaining: remaining,
   };
 }

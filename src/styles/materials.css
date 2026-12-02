@@ -9,9 +9,9 @@
    ═══════════════════════════════════════════════════════════════════ */
 
 .mat-solid {
-  background: var(--surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--hl-inner);
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
 }
 
 .mat-subtle {
@@ -111,7 +111,7 @@
 
 /* Ambient page illumination (static, never animated behind data) */
 .ambient {
-  background-image: var(--ambient);
+  background-image: var(--page-glow);
   background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-size: 100% 900px;
 }

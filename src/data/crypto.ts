@@ -25,17 +25,22 @@ export async function deriveKey(secret: string, salt: Uint8Array, usages: KeyUsa
   );
 }
 
+/** WebCrypto rejects an explicit `additionalData: undefined`, so only set it when present. */
+function gcm(iv: Uint8Array, aad?: Uint8Array): AesGcmParams {
+  return aad ? { name: 'AES-GCM', iv: iv as BufferSource, additionalData: aad as BufferSource } : { name: 'AES-GCM', iv: iv as BufferSource };
+}
+
 export async function aesEncrypt(key: CryptoKey, plain: Uint8Array, aad?: Uint8Array): Promise<{ iv: Uint8Array; data: Uint8Array }> {
   const iv = randomBytes(12);
   const data = new Uint8Array(
-    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as BufferSource, additionalData: aad as BufferSource | undefined }, key, plain as BufferSource),
+    await crypto.subtle.encrypt(gcm(iv, aad), key, plain as BufferSource),
   );
   return { iv, data };
 }
 
 export async function aesDecrypt(key: CryptoKey, iv: Uint8Array, data: Uint8Array, aad?: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(
-    await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as BufferSource, additionalData: aad as BufferSource | undefined }, key, data as BufferSource),
+    await crypto.subtle.decrypt(gcm(iv, aad), key, data as BufferSource),
   );
 }
 

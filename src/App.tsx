@@ -1,0 +1,144 @@
+import { useEffect } from 'react';
+import { boot, getState, lockNow, useApp } from './data/store';
+import { useMedia, useRoute } from './lib/hooks';
+import { Symbol } from './ui/brand';
+import { ConfirmProvider, Toasts } from './ui/overlay';
+import { Button, Empty } from './ui/primitives';
+import { Accounts } from './screens/Accounts';
+import { Bills } from './screens/Bills';
+import { Budgets } from './screens/Budgets';
+import { Categories } from './screens/Categories';
+import { BackupScreen, CsvScreen } from './screens/Data';
+import { Goals } from './screens/Goals';
+import { LockScreen, Onboarding } from './screens/Onboarding';
+import { Overview } from './screens/Overview';
+import { Plan } from './screens/Plan';
+import { Insights, Reports } from './screens/Reports';
+import { More, Security, Settings } from './screens/Settings';
+import { Shell } from './screens/Shell';
+import { TxDetailSheet, Transactions } from './screens/Transactions';
+import { TxFormSheet } from './screens/TxForm';
+
+/** Decide whether this device should get full glass. */
+function lowPowerDevice(): boolean {
+  const nav = navigator as Navigator & { deviceMemory?: number };
+  const android = /Android/i.test(navigator.userAgent);
+  return android && ((nav.deviceMemory ?? 8) <= 4 || (navigator.hardwareConcurrency ?? 8) <= 4);
+}
+
+function useAppearance() {
+  const settings = useApp((s) => s.settings);
+  const phase = useApp((s) => s.phase);
+  const prefersLight = useMedia('(prefers-color-scheme: light)');
+  useEffect(() => {
+    const root = document.documentElement;
+    const theme = phase === 'ready' ? (settings.theme === 'system' ? (prefersLight ? 'light' : 'dark') : settings.theme) : 'dark';
+    root.dataset.theme = theme;
+    root.dataset.effects = settings.effects === 'reduced' || (settings.effects === 'auto' && lowPowerDevice()) ? 'reduced' : 'full';
+    root.dataset.motion = settings.motion === 'reduced' ? 'reduced' : 'system';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#FAFAFA' : '#050505');
+  }, [settings.theme, settings.effects, settings.motion, prefersLight, phase]);
+}
+
+/** Lock after the app has been in the background for `lockAfter` minutes. */
+function useAutoLock() {
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      const s = getState();
+      if (s.phase !== 'ready' || !s.vault?.pinProtected) return;
+      if (document.visibilityState === 'hidden') {
+        hiddenAt = Date.now();
+        if (s.settings.lockAfter === 0) void lockNow();
+      } else if (hiddenAt && Date.now() - hiddenAt >= s.settings.lockAfter * 60_000) {
+        void lockNow();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+}
+
+function Routes() {
+  const [path] = useRoute();
+  const top = path.split('/')[1];
+  switch (top) {
+    case 'overview':
+      return <Overview />;
+    case 'plan':
+      return <Plan />;
+    case 'transactions':
+      return <Transactions />;
+    case 'accounts':
+      return <Accounts />;
+    case 'budgets':
+      return <Budgets />;
+    case 'bills':
+      return <Bills />;
+    case 'goals':
+      return <Goals />;
+    case 'reports':
+      return <Reports />;
+    case 'insights':
+      return <Insights />;
+    case 'categories':
+      return <Categories />;
+    case 'csv':
+      return <CsvScreen />;
+    case 'backup':
+      return <BackupScreen />;
+    case 'settings':
+      return <Settings />;
+    case 'security':
+      return <Security />;
+    case 'more':
+      return <More />;
+    default:
+      return (
+        <div className="page">
+          <Empty icon="search" title="Page not found" action={<Button onClick={() => (window.location.hash = '/overview')}>Go to overview</Button>} />
+        </div>
+      );
+  }
+}
+
+export function App() {
+  const phase = useApp((s) => s.phase);
+  const error = useApp((s) => s.error);
+  useAppearance();
+  useAutoLock();
+  useEffect(() => {
+    void boot();
+  }, []);
+
+  if (phase === 'boot') {
+    return (
+      <div className="splash">
+        <Symbol size={40} />
+      </div>
+    );
+  }
+  if (phase === 'error') {
+    return (
+      <div className="splash">
+        <Empty icon="shield" title="POCKET couldn't open its data" body={error} action={<Button onClick={() => location.reload()}>Try again</Button>} />
+      </div>
+    );
+  }
+  return (
+    <ConfirmProvider>
+      {phase === 'welcome' && <Onboarding />}
+      {phase === 'locked' && <LockScreen />}
+      {phase === 'ready' && (
+        <>
+          <Shell>
+            <Routes />
+          </Shell>
+          <TxFormSheet />
+          <TxDetailSheet />
+        </>
+      )}
+      <Toasts />
+    </ConfirmProvider>
+  );
+}

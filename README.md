@@ -1,12 +1,92 @@
 # POCKET
 
-Monochrome personal finance app for Windows and Android (Tauri 2 + React + TypeScript + SQLite/SQLCipher).
+Private, offline personal finance for **Windows** and **Android**. Dark-first design with frosted glass, and colour used only where it means something. Data is stored encrypted on the device: SQLite with SQLCipher.
 
-> **Work in progress.** This first push contains:
-> - `src/engine/`: the shared finance engine (integer minor units, BDT formatting, transfers, credit cards, refunds, budgets, recurring bills, CSV import/export, Monthly Plan budget-vs-actual). Covered by `tests/engine.test.ts` (13 passing).
-> - `src/styles/`: design tokens (dark and light), the four-level frosted-glass material system, texture.
-> - `src/data/`: storage contract, encrypted web fallback vault, Tauri bridge, store, seed data.
->
-> Still to come: UI components and all screens, the Rust/SQLCipher backend, the build config.
+Supports **BDT (৳)** with lakh/crore grouping, plus cash, bank, **bKash**, **Nagad**, **Rocket**, savings and credit-card accounts.
 
-Run the engine tests: `node --import tsx --test tests/engine.test.ts`
+![icon](brand/icon.svg)
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Monthly plan** | Your budget sheet as a live screen: Overview, Cashflow, Income, Bills (due day), Savings, Expenses, Debt, each **budget vs actual**, plus **Left to spend**. Budgets are editable in place. Actuals come from your transactions. The month can start on salary day. |
+| Overview | Net worth, income / spending / net cash flow, spending vs last period, category breakdown, accounts, recent activity, budgets, upcoming bills |
+| Transactions | Income, expense, transfer, refund · search & filters · receipts (photo/PDF) · context menu · undo |
+| Accounts | Balances, 90-day trend, credit card limit / owed / available |
+| Budgets | Monthly limits per category, pace warning, spending outside budgets |
+| Bills & debts | Bills & subscriptions (weekly → yearly, month-end safe, optional auto-record), loans with repayment progress |
+| Savings goals | Target, monthly plan, deadline → needed per month, contributions & withdrawals |
+| Reports | Month / 3 months / year, income vs spending, categories, merchants, PDF export with a branded cover |
+| Import / export | CSV in (validated, duplicate detection, DD/MM/YYYY) and out (formula-injection safe) |
+| Backup / restore | AES-256-GCM encrypted `.pocket` files that move between Windows and Android, validated before restore |
+| Security | PIN lock (Argon2id-wrapped key), auto-lock, fingerprint on Android, hide amounts, erase all |
+
+Desktop has a sidebar, command palette (**Ctrl K**), shortcuts (**N** new, **Ctrl 1–8** pages, **Ctrl L** lock, **Ctrl ⇧ H** hide amounts) and context menus. Android has a bottom tab bar (Home · Activity · Add · Insights · More), bottom sheets with drag-to-dismiss, and hardware Back closes overlays.
+
+## Accounting rules (tested in `tests/engine.test.ts`)
+
+- Money is stored in **integer paisa**. Floats are never used for amounts.
+- **Transfers** move money between your own accounts and never count as income or spending.
+- **Credit cards**: a purchase is spending and makes the card balance negative (you owe). Paying the card from a bank or wallet is a transfer, so it isn't counted twice.
+- **Refunds** link to the original purchase, reduce that category's spending, are never income, and can't exceed what's left to refund.
+- **Monthly plan**: bill payments belong to Bills, loan payments belong to Debt, everything else belongs to Expenses, so no amount appears in two places.
+
+## Architecture
+
+```
+src/engine/     Shared finance engine (pure TypeScript, no UI) — all calculations
+src/data/       Storage contract (repo.ts), Tauri bridge, browser fallback, Zod schemas, crypto
+src/ui/         Design system: primitives, overlays (sheet/menu/toast/palette), SVG charts, icons, brand
+src/styles/     tokens.css (dark/light), materials.css (4 glass levels + fallbacks), components, app
+src/screens/    All screens
+src-tauri/      Rust: SQLCipher database, migrations, foreign keys, key management, commands
+brand/          App icon source (SVG)
+tests/          Engine unit tests (Vitest/Node) · e2e flows (Playwright)
+```
+
+**Storage**: on Windows and Android the app uses Rust + SQLCipher (`src-tauri/src/db.rs`). The tables have typed columns, CHECK constraints and deferred foreign keys. Every save is a single SQL transaction, so it either completes fully or not at all. When run in a normal browser (`npm run dev`), a fallback stores an AES-GCM-encrypted snapshot in IndexedDB.
+
+**Keys**: a random 256-bit database key. With a PIN, that key is wrapped using Argon2id (64 MiB) and AES-256-GCM, so the PIN is required to open the database. Without a PIN, Windows keeps the key in Credential Manager and Android keeps it in the app's private storage.
+
+**Materials**: four levels (solid → subtle → glass → elevated). Blur is used only on overlays and navigation, never on data. Low-end Android phones, reduced-transparency settings and webviews without blur support fall back to solid surfaces.
+
+## Build
+
+Requirements: Node 20+, Rust (stable), and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/).
+SQLCipher is built with OpenSSL from source, which needs **Perl**: on Windows install [Strawberry Perl](https://strawberryperl.com/).
+
+```bash
+npm install
+npm test                 # finance engine tests
+npm run dev              # browser preview at http://localhost:1420
+npm run app:dev          # Windows desktop app (dev)
+npm run app:build        # → src-tauri/target/release/bundle/{msi,nsis}/
+cd src-tauri && cargo test   # database, foreign keys, key wrapping
+```
+
+Android (needs Android Studio, SDK and NDK, with `ANDROID_HOME` and `NDK_HOME` set):
+
+```bash
+npm run android:init     # once — generates src-tauri/gen/android
+npm run icons            # generates all icon sizes from brand/icon.svg
+npm run android:build    # → APK + AAB (sign before publishing)
+```
+
+## Verification status
+
+**Checked while building this:**
+- 13 engine tests pass: money parsing and formatting, dates, transfers, credit cards, refunds, budgets, recurring bills, CSV, monthly plan.
+- In a real browser, I took screenshots of every screen in dark and light at desktop (1440×900) and Android (390×844) sizes, with no console errors.
+- These end-to-end flows pass in the browser:
+  - onboarding with a PIN;
+  - adding an expense;
+  - the over-refund block, then a valid refund;
+  - inline plan edits;
+  - the command palette;
+  - lock, wrong PIN, unlock;
+  - data surviving a reload;
+  - an encrypted backup (confirmed to contain no plain text), restore, and wrong-passphrase rejection;
+  - CSV export.
+
+**Not checked here:** this environment couldn't download Rust crates or npm packages. So the Rust code (`src-tauri/`) hasn't been compiled yet, the Windows installer and Android APK haven't been built yet, and Vitest, Vite, Playwright and `tsc` have only been run through equivalents (Node's test runner, esbuild, Python Playwright). Run the build steps above on your machine. The first `cargo build` is the first real compile of the Rust side, so fix anything it reports before building the installer and APK.

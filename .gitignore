@@ -1,6 +1,8 @@
 node_modules
 dist
+preview
 src-tauri/target
 src-tauri/gen
 *.log
 .DS_Store
+*.pocket
