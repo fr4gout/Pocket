@@ -34,7 +34,7 @@ jobs:
           echo "version=$V" >> $GITHUB_OUTPUT
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "release=true" >> $GITHUB_OUTPUT
-          elif [[ "$GITHUB_REF" == refs/heads/main ]] && ! gh release view "v$V" -R "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          elif [[ "$GITHUB_REF" == refs/heads/main ]] && [[ "$(gh release view "v$V" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || echo none)" != "false" ]]; then
             echo "release=true" >> $GITHUB_OUTPUT
             echo "New version v$V — will publish a release."
           else
@@ -216,6 +216,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: android, path: dist }
       - run: ls -la dist && (cd dist && sha256sum * > SHA256SUMS.txt)
+      - name: Remove a stale draft for this version (from an interrupted publish)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=v${{ needs.version.outputs.version }}
+          if [ "$(gh release view "$V" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)" = "true" ]; then
+            gh release delete "$V" -R "$GITHUB_REPOSITORY" --yes
+            echo "Deleted stale draft $V"
+          fi
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ needs.version.outputs.version }}
