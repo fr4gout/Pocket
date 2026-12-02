@@ -142,6 +142,10 @@ jobs:
         run: |
           npx tauri android init --ci
           npx tauri icon src-tauri/icons/icon.png
+          # System-bar / keyboard insets handled natively (see src-tauri/android-overrides)
+          MA=$(find src-tauri/gen/android -name MainActivity.kt | head -1)
+          echo "Replacing $MA"; cat "$MA"
+          cp src-tauri/android-overrides/MainActivity.kt "$MA"
       - name: Build APK
         run: npx tauri android build --apk --target aarch64 armv7 x86_64
       - name: Sign APK
