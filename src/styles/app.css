@@ -2739,3 +2739,37 @@
   text-overflow: ellipsis;
   min-width: 0;
 }
+
+/* Onboarding & lock fit the visible area (keyboard-aware) and scroll if needed */
+.onb,
+.lock {
+  min-height: 100dvh;
+  overflow-y: auto;
+}
+@media (max-height: 640px) {
+  .onb,
+  .lock {
+    align-content: start;
+  }
+}
+@media (max-width: 760px) {
+  .onb-actions {
+    position: sticky;
+    bottom: 0;
+    padding-top: 10px;
+    background: linear-gradient(transparent, var(--glass-solid) 30%);
+  }
+}
+
+/* Onboarding & lock fit the visible area (keyboard-aware) and scroll if needed */
+.onb,
+.lock {
+  min-height: 100dvh;
+  overflow-y: auto;
+}
+@media (max-height: 640px) {
+  .onb,
+  .lock {
+    align-content: start;
+  }
+}

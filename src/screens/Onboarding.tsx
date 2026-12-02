@@ -10,6 +10,9 @@ import { Button, Field, Glyph, MoneyInput, TextInput, cx } from '../ui/primitive
 
 type Step = 'welcome' | 'name' | 'account' | 'protect' | 'done';
 
+/** On touch screens don't pop the keyboard automatically — it would cover the step's buttons. */
+const finePointer = () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
+
 export function Onboarding() {
   const [step, setStep] = useState<Step>('welcome');
   const [name, setName] = useState('');
@@ -81,7 +84,7 @@ export function Onboarding() {
             <h1 className="onb-h">What should we call you?</h1>
             <p className="onb-sub">Only used for greetings. You can skip this.</p>
             <Field label="Name" optional>
-              <TextInput value={name} onChange={(e) => setName(e.target.value)} autoFocus maxLength={40} placeholder="e.g. Nabil" />
+              <TextInput value={name} onChange={(e) => setName(e.target.value)} autoFocus={finePointer()} maxLength={40} placeholder="e.g. Nabil" />
             </Field>
             <div className="onb-actions">
               <Button type="button" variant="ghost" onClick={() => setStep('welcome')}>
@@ -136,7 +139,7 @@ export function Onboarding() {
             <p className="onb-sub">Your data is always encrypted. With a PIN, the key is derived from it, so nobody can open POCKET on this device without it.</p>
             <div className="form-row">
               <Field label="PIN" hint="4–8 digits">
-                <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} autoFocus />
+                <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} autoFocus={finePointer()} />
               </Field>
               <Field label="Repeat PIN" error={err}>
                 <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, '').slice(0, 8))} invalid={!!err} />
@@ -220,7 +223,7 @@ export function LockScreen() {
           inputMode="numeric"
           autoComplete="current-password"
           aria-label="PIN"
-          autoFocus
+          autoFocus={finePointer()}
           value={pin}
           disabled={waiting}
           onChange={(e) => {
