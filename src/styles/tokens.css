@@ -1,0 +1,194 @@
+/* ═══════════════════════════════════════════════════════════════════
+   POCKET design tokens — pure monochrome.
+   Dark is the primary theme; light is tuned independently, not inverted.
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* Type */
+  --font-sans: 'Inter', 'Geist', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, Roboto,
+    'Helvetica Neue', 'Nirmala UI', 'Noto Sans Bengali', sans-serif;
+  --font-display: 'Inter Display', 'Inter', 'Geist', 'Segoe UI Variable Display', 'Segoe UI', system-ui, Roboto,
+    'Nirmala UI', 'Noto Sans Bengali', sans-serif;
+  --font-mono: 'Geist Mono', 'JetBrains Mono', 'Cascadia Mono', ui-monospace, monospace;
+
+  --fs-balance: clamp(36px, 3.2vw, 44px);
+  --fs-title: clamp(26px, 2.2vw, 30px);
+  --fs-section: 17px;
+  --fs-body: 14px;
+  --fs-support: 12.5px;
+  --fs-label: 11.5px;
+
+  --lh-tight: 1.12;
+  --lh-body: 1.5;
+  --tracking-display: -0.032em;
+  --tracking-title: -0.022em;
+  --tracking-body: -0.006em;
+  --tracking-label: 0.01em;
+
+  /* Spacing — 4pt base */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+
+  /* Radius — three values only, used consistently */
+  --r-sm: 8px; /* inputs, chips, small buttons, rows */
+  --r-md: 12px; /* cards, menus, panels */
+  --r-lg: 18px; /* dialogs, sheets */
+  --r-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.32, 0.64, 1); /* soft overshoot, used sparingly */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --t-hover: 120ms;
+  --t-press: 130ms;
+  --t-tooltip: 140ms;
+  --t-dropdown: 170ms;
+  --t-modal: 220ms;
+  --t-page: 200ms;
+  --t-sheet: 280ms;
+  --t-chart: 560ms;
+
+  /* Layout */
+  --sidebar-w: 248px;
+  --content-max: 1180px;
+  --tabbar-h: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: dark;
+}
+
+/* ── Dark (primary) ───────────────────────────────────────────── */
+:root,
+[data-theme='dark'] {
+  --bg: #050505;
+  --bg-2: #090909;
+  --surface: #101010;
+  --surface-2: #161616;
+  --surface-3: #1d1d1d;
+  --surface-float: #242424;
+
+  --text: #ffffff;
+  --text-2: #b6b6b6;
+  --text-3: #808080;
+  --text-dis: #575757;
+
+  --border: rgba(255, 255, 255, 0.1);
+  --border-subtle: rgba(255, 255, 255, 0.055);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  --btn: #ffffff;
+  --btn-text: #080808;
+  --btn-hover: #e9e9e9;
+  --btn-press: #d4d4d4;
+
+  --fill-hover: rgba(255, 255, 255, 0.045);
+  --fill-press: rgba(255, 255, 255, 0.075);
+  --fill-selected: rgba(255, 255, 255, 0.08);
+  --fill-track: rgba(255, 255, 255, 0.07);
+
+  --focus: rgba(255, 255, 255, 0.85);
+  --focus-halo: rgba(255, 255, 255, 0.16);
+
+  /* Lighting: faint white illumination separates elevation in the dark */
+  --hl-inner: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --hl-inner-strong: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 0.5px rgba(255, 255, 255, 0.04);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 8px 24px -8px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-3: 0 24px 64px -16px rgba(0, 0, 0, 0.85), 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+  --ambient: radial-gradient(1200px 600px at 18% -10%, rgba(255, 255, 255, 0.045), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(255, 255, 255, 0.025), transparent 60%);
+
+  /* Glass materials */
+  --glass-subtle-bg: rgba(16, 16, 16, 0.72);
+  --glass-subtle-blur: blur(14px) saturate(110%);
+  --glass-bg: rgba(18, 18, 18, 0.76);
+  --glass-blur: blur(22px) saturate(115%);
+  --glass-elev-bg: rgba(22, 22, 22, 0.8);
+  --glass-elev-blur: blur(28px) saturate(120%);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-solid: #151515;
+  --scrim: rgba(0, 0, 0, 0.55);
+
+  /* Chart */
+  --chart-1: #ffffff;
+  --chart-2: #8a8a8a;
+  --chart-3: #4a4a4a;
+  --chart-fill-top: rgba(255, 255, 255, 0.16);
+  --chart-fill-bottom: rgba(255, 255, 255, 0);
+  --chart-grid: rgba(255, 255, 255, 0.06);
+
+  --noise-opacity: 0.035;
+  --watermark: rgba(255, 255, 255, 0.025);
+  color-scheme: dark;
+}
+
+/* ── Light (secondary, independently tuned) ───────────────────── */
+[data-theme='light'] {
+  --bg: #fafafa;
+  --bg-2: #f4f4f4;
+  --surface: #ffffff;
+  --surface-2: #f0f0f0;
+  --surface-3: #ffffff;
+  --surface-float: #ffffff;
+
+  --text: #090909;
+  --text-2: #555555;
+  --text-3: #888888;
+  --text-dis: #b8b8b8;
+
+  --border: rgba(0, 0, 0, 0.1);
+  --border-subtle: rgba(0, 0, 0, 0.05);
+  --border-strong: rgba(0, 0, 0, 0.2);
+
+  --btn: #090909;
+  --btn-text: #ffffff;
+  --btn-hover: #262626;
+  --btn-press: #3a3a3a;
+
+  --fill-hover: rgba(0, 0, 0, 0.035);
+  --fill-press: rgba(0, 0, 0, 0.06);
+  --fill-selected: rgba(0, 0, 0, 0.055);
+  --fill-track: rgba(0, 0, 0, 0.07);
+
+  --focus: rgba(0, 0, 0, 0.85);
+  --focus-halo: rgba(0, 0, 0, 0.12);
+
+  /* Light: shadows and clean borders carry elevation, no white glow */
+  --hl-inner: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --hl-inner-strong: inset 0 1px 0 rgba(255, 255, 255, 1);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-2: 0 10px 28px -12px rgba(0, 0, 0, 0.16), 0 2px 6px rgba(0, 0, 0, 0.05);
+  --shadow-3: 0 28px 70px -20px rgba(0, 0, 0, 0.24), 0 8px 18px -8px rgba(0, 0, 0, 0.08);
+  --ambient: radial-gradient(1200px 600px at 18% -10%, rgba(255, 255, 255, 0.9), transparent 60%);
+
+  --glass-subtle-bg: rgba(250, 250, 250, 0.74);
+  --glass-subtle-blur: blur(14px) saturate(105%);
+  --glass-bg: rgba(255, 255, 255, 0.76);
+  --glass-blur: blur(22px) saturate(110%);
+  --glass-elev-bg: rgba(255, 255, 255, 0.84);
+  --glass-elev-blur: blur(28px) saturate(115%);
+  --glass-border: rgba(0, 0, 0, 0.07);
+  --glass-solid: #ffffff;
+  --scrim: rgba(10, 10, 10, 0.22);
+
+  --chart-1: #090909;
+  --chart-2: #8a8a8a;
+  --chart-3: #c4c4c4;
+  --chart-fill-top: rgba(0, 0, 0, 0.1);
+  --chart-fill-bottom: rgba(0, 0, 0, 0);
+  --chart-grid: rgba(0, 0, 0, 0.06);
+
+  --noise-opacity: 0.045;
+  --watermark: rgba(0, 0, 0, 0.03);
+  color-scheme: light;
+}

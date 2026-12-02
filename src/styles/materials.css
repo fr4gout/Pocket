@@ -1,0 +1,117 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Material system.
+   01 solid      — content, data, tables. Never blurred.
+   02 subtle     — sidebar, secondary nav, selected items.
+   03 glass      — menus, palette, sheets, toasts, popovers.
+   04 elevated   — quick add, confirmations, floating actions.
+   Text inside glass is never blurred: blur applies to what is behind.
+   Fallback: [data-effects='reduced'] or no backdrop-filter support → solid.
+   ═══════════════════════════════════════════════════════════════════ */
+
+.mat-solid {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--hl-inner);
+}
+
+.mat-subtle {
+  background: var(--glass-subtle-bg);
+  -webkit-backdrop-filter: var(--glass-subtle-blur);
+  backdrop-filter: var(--glass-subtle-blur);
+  border: 1px solid var(--border-subtle);
+}
+
+.mat-glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--hl-inner-strong), var(--shadow-2);
+}
+
+.mat-elevated {
+  position: relative;
+  background: var(--glass-elev-bg);
+  -webkit-backdrop-filter: var(--glass-elev-blur);
+  backdrop-filter: var(--glass-elev-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--hl-inner-strong), var(--shadow-3);
+}
+/* Thin top-edge highlight that reads as light catching a physical edge */
+.mat-elevated::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 38%);
+  mask: linear-gradient(#000, #000);
+}
+[data-theme='light'] .mat-elevated::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0) 40%);
+}
+
+/* Promote glass to its own layer so the blur composites cleanly (no rectangular artifacts). */
+.mat-glass,
+.mat-elevated,
+.mat-subtle {
+  isolation: isolate;
+  transform: translateZ(0);
+}
+
+/* Fallbacks */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mat-subtle,
+  .mat-glass,
+  .mat-elevated {
+    background: var(--glass-solid);
+  }
+}
+[data-effects='reduced'] .mat-subtle,
+[data-effects='reduced'] .mat-glass,
+[data-effects='reduced'] .mat-elevated {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--glass-solid);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mat-subtle,
+  .mat-glass,
+  .mat-elevated {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--glass-solid);
+  }
+}
+
+/* ── Texture: one static monochrome grain, rendered once by the browser ── */
+.tex-grain {
+  position: relative;
+}
+.tex-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--noise-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  mix-blend-mode: overlay;
+}
+[data-theme='light'] .tex-grain::after {
+  mix-blend-mode: multiply;
+}
+
+/* Monogram texture for branded surfaces (reports, backup) */
+.tex-monogram {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cpath d='M20 18h9a6 6 0 0 1 0 12h-9zM20 30v8' fill='none' stroke='%23808080' stroke-width='1.2' stroke-opacity='.18'/%3E%3C/svg%3E");
+  background-size: 56px 56px;
+}
+
+/* Ambient page illumination (static, never animated behind data) */
+.ambient {
+  background-image: var(--ambient);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
