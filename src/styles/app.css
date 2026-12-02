@@ -2773,3 +2773,14 @@
     align-content: start;
   }
 }
+
+/* Keyboard-aware spacing (--kb is the on-screen keyboard height, 0 when hidden) */
+.onb,
+.lock {
+  padding-bottom: calc(24px + var(--safe-bottom) + var(--kb, 0px));
+}
+.overlay-sheet .sheet {
+  max-height: calc(100dvh - 40px - var(--safe-top) - var(--kb, 0px));
+  margin-bottom: var(--kb, 0px);
+  transition: transform var(--t-sheet) cubic-bezier(0.32, 0.72, 0, 1), margin-bottom 200ms var(--ease-out);
+}

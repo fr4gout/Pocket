@@ -11,7 +11,8 @@ import { Button, Field, Glyph, MoneyInput, TextInput, cx } from '../ui/primitive
 type Step = 'welcome' | 'name' | 'account' | 'protect' | 'done';
 
 /** On touch screens don't pop the keyboard automatically — it would cover the step's buttons. */
-const finePointer = () => typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
+const finePointer = () =>
+  typeof window !== 'undefined' && navigator.maxTouchPoints === 0 && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 export function Onboarding() {
   const [step, setStep] = useState<Step>('welcome');

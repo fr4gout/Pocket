@@ -41,6 +41,32 @@ function useAppearance() {
   }, [settings.theme, settings.effects, settings.motion, settings.palette, prefersLight, phase]);
 }
 
+/**
+ * On-screen keyboard: expose its height as --kb so screens can keep their buttons above it.
+ * Works in Android WebView, which shrinks the visual viewport but not the layout.
+ */
+function useKeyboardInset() {
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      document.documentElement.style.setProperty('--kb', `${kb > 80 ? kb : 0}px`);
+      if (kb > 80) {
+        const el = document.activeElement as HTMLElement | null;
+        if (el && /INPUT|TEXTAREA|SELECT/.test(el.tagName)) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      }
+    };
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    update();
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, []);
+}
+
 /** Lock after the app has been in the background for `lockAfter` minutes. */
 function useAutoLock() {
   useEffect(() => {
@@ -108,6 +134,7 @@ export function App() {
   const error = useApp((s) => s.error);
   useAppearance();
   useAutoLock();
+  useKeyboardInset();
   useEffect(() => {
     (async () => {
       const { selftestEnabled, runStorageSelftest, tour } = await import('./selftest');
