@@ -28,6 +28,8 @@ base64 = "0.22"
 hex = "0.4"
 zeroize = { version = "1", features = ["derive"] }
 thiserror = "1"
+# Opens links in the system browser: update downloads (Android) and the About screen's links.
+tauri-plugin-opener = "2"
 
 [target.'cfg(windows)'.dependencies]
 # Device key for PIN-less vaults lives in Windows Credential Manager (DPAPI-protected).
@@ -35,8 +37,6 @@ keyring = { version = "3", features = ["windows-native"] }
 
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 tauri-plugin-biometric = "2"
-# Android updates: open the new APK from GitHub Releases.
-tauri-plugin-opener = "2"
 # Android save dialog returns content:// URIs; plugin-fs can write to them (std::fs can't).
 tauri-plugin-fs = "2"
 

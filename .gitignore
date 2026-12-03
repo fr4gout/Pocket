@@ -11,3 +11,6 @@ src-tauri/gen
 *.jks
 *.keystore
 signing/
+
+# Local browser-check screenshots
+.playwright-mcp/

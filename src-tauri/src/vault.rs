@@ -89,7 +89,7 @@ fn protection_text(pin: bool) -> String {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_status(state: State<'_, VaultState>) -> R<Status> {
     let kf = keys::read_key_file(&state.dir)?;
     let open = state.conn.lock().map(|g| g.is_some()).unwrap_or(false);
@@ -113,7 +113,7 @@ fn valid_pin(pin: &str) -> R<()> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_create(state: State<'_, VaultState>, pin: Option<String>) -> R<()> {
     if keys::read_key_file(&state.dir)?.is_some() && state.db_path().exists() {
         return Err(Error::Invalid("a vault already exists".into()));
@@ -141,7 +141,7 @@ pub fn vault_create(state: State<'_, VaultState>, pin: Option<String>) -> R<()> 
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_unlock(state: State<'_, VaultState>, pin: Option<String>) -> R<bool> {
     let kf = keys::read_key_file(&state.dir)?.ok_or_else(|| Error::Invalid("no vault".into()))?;
     let key = if kf.pin {
@@ -168,7 +168,7 @@ pub fn vault_unlock(state: State<'_, VaultState>, pin: Option<String>) -> R<bool
 }
 
 /// Called by the webview only after tauri-plugin-biometric's authenticate() resolved.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_unlock_biometric(state: State<'_, VaultState>) -> R<bool> {
     let kf = keys::read_key_file(&state.dir)?.ok_or_else(|| Error::Invalid("no vault".into()))?;
     if !kf.biometric {
@@ -184,7 +184,7 @@ pub fn vault_unlock_biometric(state: State<'_, VaultState>) -> R<bool> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_lock(state: State<'_, VaultState>) -> R<()> {
     let kf = keys::read_key_file(&state.dir)?;
     if kf.map(|k| k.pin).unwrap_or(false) {
@@ -194,7 +194,7 @@ pub fn vault_lock(state: State<'_, VaultState>) -> R<()> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_load(state: State<'_, VaultState>) -> R<Value> {
     state.with(|conn| {
         let mut ledger = Map::new();
@@ -228,7 +228,7 @@ pub enum Op {
 }
 
 /// All ops in one SQL transaction: everything lands or nothing does.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_commit(state: State<'_, VaultState>, ops: Vec<Op>) -> R<()> {
     state.with(|conn| {
         let tx = conn.transaction()?;
@@ -243,7 +243,7 @@ pub fn vault_commit(state: State<'_, VaultState>, ops: Vec<Op>) -> R<()> {
     })
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_save_settings(state: State<'_, VaultState>, settings: Value) -> R<()> {
     state.with(|conn| {
         conn.execute(
@@ -260,7 +260,7 @@ pub struct Snapshot {
     settings: Value,
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_replace_all(state: State<'_, VaultState>, snapshot: Snapshot) -> R<()> {
     state.with(|conn| {
         let tx = conn.transaction()?;
@@ -284,7 +284,7 @@ pub fn vault_replace_all(state: State<'_, VaultState>, snapshot: Snapshot) -> R<
 
 /// Re-wrap the database key. The database itself doesn't need re-encrypting because
 /// the key never changes; only how it is protected does.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_set_pin(
     state: State<'_, VaultState>,
     old_pin: Option<String>,
@@ -330,7 +330,7 @@ pub fn vault_set_pin(
     Ok(true)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_set_biometric(state: State<'_, VaultState>, enabled: bool) -> R<()> {
     let mut kf =
         keys::read_key_file(&state.dir)?.ok_or_else(|| Error::Invalid("no vault".into()))?;
@@ -351,7 +351,7 @@ pub fn vault_set_biometric(state: State<'_, VaultState>, enabled: bool) -> R<()>
     keys::write_key_file(&state.dir, &kf)
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn vault_wipe(state: State<'_, VaultState>) -> R<()> {
     state.closed();
     for f in ["pocket.db", "pocket.db-wal", "pocket.db-shm", "vault.json"] {
@@ -366,7 +366,7 @@ pub fn vault_wipe(state: State<'_, VaultState>) -> R<()> {
 }
 
 /// Writes a file the user picked in the native save dialog (exports and backups).
-#[tauri::command]
+#[tauri::command(async)]
 pub fn write_file(path: String, bytes: Vec<u8>) -> R<()> {
     let p = PathBuf::from(&path);
     if p.file_name().is_none() {
@@ -378,13 +378,13 @@ pub fn write_file(path: String, bytes: Vec<u8>) -> R<()> {
 
 /* ── CI smoke test hooks (inactive unless POCKET_SELFTEST is set) ─────────── */
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn selftest_enabled() -> bool {
     std::env::var("POCKET_SELFTEST").is_ok()
 }
 
 /// Appends a line to $POCKET_SELFTEST_OUT so the CI script can follow progress.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn selftest_log(line: String) -> R<()> {
     if std::env::var("POCKET_SELFTEST").is_err() {
         return Ok(());

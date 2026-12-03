@@ -102,7 +102,7 @@ export async function runStorageSelftest(repo: Repo): Promise<boolean> {
 
 export const TOUR = [
   '/overview', '/plan', '/transactions', '/accounts', '/check', '/budgets', '/bills', '/goals', '/reports',
-  '/categories', '/csv', '/backup', '/security', '/settings', '/more', '/insights',
+  '/categories', '/csv', '/backup', '/security', '/settings', '/about', '/more', '/insights',
 ];
 
 export async function tour() {

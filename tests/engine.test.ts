@@ -30,6 +30,9 @@ import {
   validateTransaction,
   reconcile,
   adjustmentFor,
+  gapSummary,
+  settleGap,
+  afterCashOut,
   groupTotals,
   transferFee,
   suggestedFee,
@@ -339,6 +342,62 @@ test('balance check records forgotten spending and untracked money', () => {
   // Future-dated transactions are ignored when checking as of today.
   l.transactions.push(tx({ type: 'expense', amount: 50_00, accountId: 'cash', categoryId: 'food', date: '2026-08-01' }));
   assert.equal(reconcile(l, 'cash', 250_00, '2026-07-05').difference, 0);
+});
+
+test('reconcile: one total gap, wrong-account money moved, the rest in Extra', () => {
+  const l = fixture();
+  l.categories.push({ id: 'extra', name: 'Extra', kind: 'expense', icon: 'dots', archived: false });
+  l.categories.push({ id: 'inc', name: 'Untracked income', kind: 'income', icon: 'untracked', archived: false });
+  const july = { from: '2026-07-01', to: '2026-07-31' };
+  let n = 0;
+  const opts = { date: '2026-07-05', stamp, uid: () => `s${++n}`, extraCategoryId: 'extra', incomeCategoryId: 'inc', leftover: 'extra' as const };
+
+  // Cash 500 → really 200 (−300); bank 20,000 → really 20,100 (+100). Total gap −200.
+  const g = gapSummary(l, new Map([['cash', 200_00], ['bank', 20_100_00]]), '2026-07-05');
+  assert.equal(g.expected, 20_500_00);
+  assert.equal(g.actual, 20_300_00);
+  assert.equal(g.gap, -200_00);
+  assert.equal(g.misplaced, 100_00);
+
+  const txs = settleGap(g.rows, opts);
+  assert.equal(txs.length, 2);
+  assert.deepEqual([txs[0].type, txs[0].amount, txs[0].accountId, txs[0].toAccountId], ['transfer', 100_00, 'cash', 'bank']);
+  assert.deepEqual([txs[1].type, txs[1].amount, txs[1].accountId, txs[1].categoryId], ['expense', 200_00, 'cash', 'extra']);
+  for (const t of txs) assert.deepEqual(validateTransaction(t, l), {}, `${t.type} is valid`);
+  l.transactions.push(...txs);
+  assert.equal(balances(l).get('cash'), 200_00);
+  assert.equal(balances(l).get('bank'), 20_100_00);
+  const s = summarize(l.transactions, july);
+  assert.equal(s.expense, 200_00, 'only the true gap is spending');
+  assert.equal(s.income, 0, 'nothing invented as income');
+  assert.equal(gapSummary(l, new Map([['cash', 200_00], ['bank', 20_100_00]])).gap, 0);
+
+  // More money than recorded: comes off Extra (sheet-style minus line), never income.
+  const up = settleGap(gapSummary(l, new Map([['cash', 250_00]])).rows, opts);
+  assert.deepEqual([up[0].type, up[0].amount, up[0].categoryId], ['refund', 50_00, 'extra']);
+  assert.deepEqual(validateTransaction(up[0], l), {});
+  l.transactions.push(...up);
+  assert.equal(spendByCategory(l.transactions, july).get('extra'), 150_00, 'Extra reduced');
+  assert.equal(summarize(l.transactions, july).income, 0);
+  assert.equal(monthlyPlan(l, july).expenses.lines.find((x) => x.id === 'extra')!.actual, 150_00, 'plan Extra line follows');
+
+  // …or as income when chosen.
+  const inc = settleGap(gapSummary(l, new Map([['cash', 260_00]])).rows, { ...opts, leftover: 'income' });
+  assert.deepEqual([inc[0].type, inc[0].amount, inc[0].categoryId], ['income', 10_00, 'inc']);
+
+  // Mixed directions that cancel exactly: only a transfer, totals untouched.
+  const mixed = settleGap(gapSummary(l, new Map([['cash', 150_00], ['bank', 20_200_00]])).rows, opts);
+  assert.deepEqual(mixed.map((t) => t.type), ['transfer']);
+  // Credit card owes more than recorded → Extra spending on the card.
+  const card = settleGap(gapSummary(l, new Map([['card', -300_00]])).rows, opts);
+  assert.deepEqual([card[0].type, card[0].accountId, card[0].amount], ['expense', 'card', 300_00]);
+  // Nothing to do when everything matches.
+  assert.equal(settleGap(gapSummary(l, new Map([['cash', 250_00]])).rows, opts).length, 0);
+
+  // bKash counted in cash terms after the 1.85% agent charge; other accounts unchanged.
+  assert.equal(afterCashOut('bkash', 1_000_00), 981_50);
+  assert.equal(afterCashOut('cash', 1_000_00), 1_000_00);
+  assert.equal(afterCashOut('bkash', -5_00), -5_00);
 });
 
 test('account groups, transfer fees and check age', () => {

@@ -21,52 +21,64 @@ export const isTauri = () => typeof window !== 'undefined' && !!window.__TAURI_I
 
 const invoke: Invoke = (cmd, args) => window.__TAURI_INTERNALS__!.invoke(cmd, args);
 
+/**
+ * Vault commands run off the UI thread (so unlocking and saving never freeze animations), which
+ * means two calls could otherwise overlap and land out of order. Queue them: each starts after
+ * the previous one settles, exactly the order the app issued them.
+ */
+let queue: Promise<unknown> = Promise.resolve();
+const vault: Invoke = (cmd, args) => {
+  const run = queue.then(() => invoke(cmd, args));
+  queue = run.catch(() => {});
+  return run as never;
+};
+
 export class TauriRepo implements Repo {
   readonly platform = 'tauri' as const;
 
   status() {
-    return invoke<VaultStatus>('vault_status');
+    return vault<VaultStatus>('vault_status');
   }
   create(pin: string | null) {
-    return invoke<void>('vault_create', { pin });
+    return vault<void>('vault_create', { pin });
   }
   unlock(pin: string | null) {
-    return invoke<boolean>('vault_unlock', { pin });
+    return vault<boolean>('vault_unlock', { pin });
   }
   async unlockBiometric(): Promise<boolean> {
     try {
       // Authentication gates release of the device-wrapped key.
       await fingerprint('Unlock POCKET');
-      return await invoke<boolean>('vault_unlock_biometric');
+      return await vault<boolean>('vault_unlock_biometric');
     } catch {
       return false;
     }
   }
   lock() {
-    return invoke<void>('vault_lock');
+    return vault<void>('vault_lock');
   }
   load() {
-    return invoke<Snapshot>('vault_load');
+    return vault<Snapshot>('vault_load');
   }
   commit(ops: Op[]) {
-    return invoke<void>('vault_commit', { ops });
+    return vault<void>('vault_commit', { ops });
   }
   saveSettings(settings: Settings) {
-    return invoke<void>('vault_save_settings', { settings });
+    return vault<void>('vault_save_settings', { settings });
   }
   replaceAll(snapshot: Snapshot) {
-    return invoke<void>('vault_replace_all', { snapshot });
+    return vault<void>('vault_replace_all', { snapshot });
   }
   setPin(oldPin: string | null, newPin: string | null) {
-    return invoke<boolean>('vault_set_pin', { oldPin, newPin });
+    return vault<boolean>('vault_set_pin', { oldPin, newPin });
   }
   async setBiometric(enabled: boolean) {
     // A real scan before turning it on proves a fingerprint is enrolled and working.
     if (enabled) await fingerprint('Turn on fingerprint unlock');
-    return invoke<void>('vault_set_biometric', { enabled });
+    return vault<void>('vault_set_biometric', { enabled });
   }
   wipe() {
-    return invoke<void>('vault_wipe');
+    return vault<void>('vault_wipe');
   }
   async saveFile(name: string, bytes: Uint8Array, mime: string): Promise<boolean> {
     const ext = name.split('.').pop() ?? '';

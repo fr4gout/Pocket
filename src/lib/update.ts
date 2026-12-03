@@ -11,6 +11,8 @@ const REPO = 'fr4gout/Pocket';
 
 export interface AppUpdate {
   version: string;
+  /** What changed (from CHANGELOG.md via the release), plain markdown bullets. */
+  notes?: string;
   install: () => Promise<void>;
 }
 
@@ -29,12 +31,13 @@ export async function checkForUpdate(): Promise<AppUpdate | null> {
   if (/Android/i.test(navigator.userAgent)) {
     const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
     if (!r.ok) throw new Error(`GitHub ${r.status}`);
-    const rel: { tag_name: string; assets: { name: string; browser_download_url: string }[] } = await r.json();
+    const rel: { tag_name: string; body?: string; assets: { name: string; browser_download_url: string }[] } = await r.json();
     const latest = rel.tag_name.replace(/^v/, '');
     const apk = rel.assets.find((a) => a.name.endsWith('.apk'));
     if (!apk || !isNewer(latest, await getVersion())) return null;
     return {
       version: latest,
+      notes: releaseNotes(rel.body),
       install: async () => {
         const { openUrl } = await import('@tauri-apps/plugin-opener');
         await openUrl(apk.browser_download_url);
@@ -46,10 +49,17 @@ export async function checkForUpdate(): Promise<AppUpdate | null> {
   if (!u) return null;
   return {
     version: u.version,
+    notes: releaseNotes(u.body),
     install: async () => {
       await u.downloadAndInstall();
       const { relaunch } = await import('@tauri-apps/plugin-process');
       await relaunch();
     },
   };
+}
+
+/** The "what's new" part of a release body: everything before the download table. */
+export function releaseNotes(body?: string): string | undefined {
+  const text = (body ?? '').split(/^## Download/m)[0].trim();
+  return text && !/^See the release page/.test(text) ? text : undefined;
 }

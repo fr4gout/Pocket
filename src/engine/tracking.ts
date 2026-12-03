@@ -86,6 +86,78 @@ export function adjustmentFor(
   };
 }
 
+/* ── Reconcile: one total gap across every account you counted ── */
+
+export interface GapSummary {
+  rows: Reconciliation[];
+  expected: Minor;
+  actual: Minor;
+  /** actual − expected over the counted accounts. Negative = spent but not recorded. */
+  gap: Minor;
+  /** Money that is only on the wrong account (cancels out between accounts). */
+  misplaced: Minor;
+}
+
+/** Compare every counted account at once, like totalling the balance column of a budget sheet. */
+export function gapSummary(ledger: Pick<Ledger, 'accounts' | 'transactions'>, actuals: Map<ID, Minor>, asOf?: ISODate): GapSummary {
+  const bal = balances(ledger, asOf);
+  const rows: Reconciliation[] = [...actuals].map(([accountId, actual]) => {
+    const expected = bal.get(accountId) ?? 0;
+    return { accountId, expected, actual, difference: actual - expected };
+  });
+  const sum = (f: (r: Reconciliation) => number) => rows.reduce((s, r) => s + f(r), 0);
+  const missing = sum((r) => Math.max(0, -r.difference));
+  const extra = sum((r) => Math.max(0, r.difference));
+  return { rows, expected: sum((r) => r.expected), actual: sum((r) => r.actual), gap: extra - missing, misplaced: Math.min(missing, extra) };
+}
+
+export type GapLeftover = 'extra' | 'income';
+
+/**
+ * Transactions that make every counted account match reality:
+ *  1. money short on one account and over on another is a transfer between them
+ *     (it was recorded on the wrong account; spending and income stay untouched);
+ *  2. what is still short is spending in Extra;
+ *  3. what is still over either comes off Extra (a refund into Extra, like a minus line on the
+ *     sheet) or is recorded as income.
+ */
+export function settleGap(
+  rows: Reconciliation[],
+  opts: { date: ISODate; stamp: string; uid: () => ID; extraCategoryId: ID; incomeCategoryId: ID; leftover: GapLeftover },
+): Transaction[] {
+  const base = { date: opts.date, createdAt: opts.stamp, updatedAt: opts.stamp };
+  const short = rows.filter((r) => r.difference < 0).map((r) => ({ id: r.accountId, left: -r.difference }));
+  const over = rows.filter((r) => r.difference > 0).map((r) => ({ id: r.accountId, left: r.difference }));
+  const out: Transaction[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < short.length && j < over.length) {
+    const amount = Math.min(short[i].left, over[j].left);
+    out.push({ ...base, id: opts.uid(), type: 'transfer', amount, accountId: short[i].id, toAccountId: over[j].id, description: 'Balance check · recorded on the wrong account' });
+    short[i].left -= amount;
+    over[j].left -= amount;
+    if (!short[i].left) i++;
+    if (!over[j].left) j++;
+  }
+  for (const s of short.slice(i)) {
+    out.push({ ...base, id: opts.uid(), type: 'expense', amount: s.left, accountId: s.id, categoryId: opts.extraCategoryId, description: 'Balance check · unexplained spending' });
+  }
+  for (const o of over.slice(j)) {
+    out.push(
+      opts.leftover === 'extra'
+        ? { ...base, id: opts.uid(), type: 'refund', amount: o.left, accountId: o.id, categoryId: opts.extraCategoryId, description: 'Balance check · taken off Extra' }
+        : { ...base, id: opts.uid(), type: 'income', amount: o.left, accountId: o.id, categoryId: opts.incomeCategoryId, description: 'Balance check · unexplained money in' },
+    );
+  }
+  return out;
+}
+
+/** What a mobile-banking balance is worth in cash after the agent cash-out charge. */
+export function afterCashOut(type: AccountType, balance: Minor): Minor {
+  const rate = CASHOUT_RATE[type];
+  return rate && balance > 0 ? balance - Math.round((balance * rate) / 1000) : balance;
+}
+
 /** Days since an account's balance was last checked, or null if never. */
 export function daysSince(iso: string | undefined, now: ISODate): number | null {
   if (!iso) return null;

@@ -1,13 +1,17 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "Android: fingerprint unlock; back button (exit on double press); save backups/exports to the picked file; open the latest APK from GitHub Releases.",
-  "platforms": ["android", "iOS"],
-  "windows": ["main"],
+  "description": "Android: fingerprint unlock; back button (exit on double press); save backups/exports to the picked file. Links (incl. the latest APK) are allowed in default.json.",
+  "platforms": [
+    "android",
+    "iOS"
+  ],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "biometric:default",
     "core:app:allow-exit",
-    "fs:allow-write-file",
-    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://github.com/fr4gout/Pocket/*" }] }
+    "fs:allow-write-file"
   ]
 }

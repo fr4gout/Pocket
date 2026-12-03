@@ -7,6 +7,7 @@ import { useMedia, useRoute } from './lib/hooks';
 import { Symbol } from './ui/brand';
 import { ConfirmProvider, Toasts } from './ui/overlay';
 import { Button, Empty } from './ui/primitives';
+import { About } from './screens/About';
 import { Accounts } from './screens/Accounts';
 import { Bills } from './screens/Bills';
 import { Budgets } from './screens/Budgets';
@@ -129,6 +130,8 @@ function Routes() {
       return <Security />;
     case 'more':
       return <More />;
+    case 'about':
+      return <About />;
     default:
       return (
         <div className="page">
@@ -203,8 +206,8 @@ export function App() {
 
 /**
  * Unlock dissolve: when the vault opens, a frozen copy of the lock screen stays on top; its keys and
- * text fade away, the bead blooms, and the screen melts open through a wide feathered fade centred
- * on the PIN while the app floats up underneath. One easing curve, no hard edges.
+ * text fade away, the bead blooms, and the screen fades and grows away from the PIN while the app
+ * floats up underneath. Opacity/transform only, so it stays smooth while the app mounts.
  */
 function UnlockReveal({ phase }: { phase: string }) {
   const prev = useRef(phase);

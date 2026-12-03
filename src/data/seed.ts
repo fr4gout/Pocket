@@ -36,6 +36,7 @@ export const SYSTEM_CATEGORY = {
   untracked: { name: 'Untracked', kind: 'expense', icon: 'untracked' },
   untrackedIn: { name: 'Untracked income', kind: 'income', icon: 'untracked' },
   fees: { name: 'Fees & charges', kind: 'expense', icon: 'fee' },
+  extra: { name: 'Extra', kind: 'expense', icon: 'dots' },
 } as const;
 
 export function starterLedger(): Ledger {

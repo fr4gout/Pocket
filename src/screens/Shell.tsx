@@ -35,6 +35,7 @@ export const NAV_SECONDARY: NavItem[] = [
   { path: '/backup', label: 'Backup & restore', icon: 'archive' },
   { path: '/security', label: 'Privacy & security', icon: 'shield' },
   { path: '/settings', label: 'Settings', icon: 'gear' },
+  { path: '/about', label: 'About', icon: 'info' },
 ];
 
 const MOBILE_TABS: (NavItem | 'add')[] = [
@@ -202,6 +203,9 @@ function TabBar({ path }: { path: string }) {
   );
 }
 
+/** Screens whose numbers depend on the selected month; elsewhere the month switcher is just noise. */
+const PERIOD_PAGES = new Set(['overview', 'plan', 'transactions', 'accounts', 'budgets', 'reports', 'insights']);
+
 function MobileTop({ path }: { path: string }) {
   const settings = useApp((s) => s.settings);
   // Sub-pages get a back arrow where the logo sits; tab roots keep the logo.
@@ -211,7 +215,7 @@ function MobileTop({ path }: { path: string }) {
       <span className="mtop-brand">
         {sub ? <IconButton icon="chevronLeft" label="Back" onClick={() => goBack(path, true)} /> : <Symbol size={24} />}
       </span>
-      <PeriodSwitch compact />
+      {PERIOD_PAGES.has(path.split('/')[1]) ? <PeriodSwitch compact /> : <span />}
       <IconButton icon={settings.hideAmounts ? 'eyeOff' : 'eye'} label={settings.hideAmounts ? 'Show amounts' : 'Hide amounts'} onClick={() => updateSettings({ hideAmounts: !settings.hideAmounts })} />
     </header>
   );

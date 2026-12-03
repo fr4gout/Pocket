@@ -118,8 +118,27 @@ function UpdatesCard() {
             </Button>
           )}
         </Row>
+        {update?.notes && <UpdateNotes notes={update.notes} />}
       </div>
     </Card>
+  );
+}
+
+/** "What's new" from the release: headings and bullets, rendered as plain text (never HTML). */
+function UpdateNotes({ notes }: { notes: string }) {
+  const lines = notes.split('\n').map((l) => l.trim()).filter(Boolean);
+  return (
+    <div className="update-notes">
+      {lines.map((l, i) =>
+        /^#+\s/.test(l) ? (
+          <strong key={i}>{l.replace(/^#+\s*/, '')}</strong>
+        ) : (
+          <p key={i} className={/^[-*]\s/.test(l) ? 'is-item' : undefined}>
+            {l.replace(/^[-*]\s*/, '').replace(/\*+/g, '')}
+          </p>
+        ),
+      )}
+    </div>
   );
 }
 

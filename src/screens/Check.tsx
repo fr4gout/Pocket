@@ -1,9 +1,10 @@
 /**
  * Balance check — the fix for "I spent something and forgot to add it".
  *
- * Open your wallet, bank app and bKash/Nagad/Rocket, type what each really holds, and POCKET
- * records the difference: missing money becomes "Untracked" spending, extra money becomes
- * "Untracked income". Every account remembers when it was last checked.
+ * The full screen reconciles every account against ONE total gap: spending you remember shrinks
+ * it, the rest goes to Extra, and money that is only on the wrong account is moved, not counted.
+ * The single-account sheet records one account's difference as "Untracked" or fixes its start
+ * balance. Every account remembers when it was last checked.
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -12,19 +13,24 @@ import {
   GROUP_OF,
   GROUP_ORDER,
   adjustmentFor,
+  afterCashOut,
   balances,
   daysSince,
+  gapSummary,
   reconcile,
+  settleGap,
   today,
   type Account,
   type Category,
+  type GapLeftover,
   type ID,
   type Ledger,
   type Minor,
 } from '../engine';
 import { SYSTEM_CATEGORY } from '../data/seed';
 import type { Op } from '../data/repo';
-import { commit, now, put, uid, updateSettings, useApp } from '../data/store';
+import { commit, getState, now, put, uid, updateSettings, useApp } from '../data/store';
+import { openTxForm, showTx } from '../data/ui';
 import { navigate } from '../lib/hooks';
 import { ACCOUNT_ICON } from '../ui/icons';
 import { ACCOUNT_COLOR } from '../ui/colors';
@@ -86,7 +92,9 @@ function checkOps(ledger: Ledger, a: Account, actual: Minor, mode: 'record' | 'o
   return { ops, difference: r.difference };
 }
 
-/* ── Screen: check every account at once ── */
+/* ── Screen: reconcile every account at once ──
+   Works like totalling the balance column of a budget sheet: type what each account really holds,
+   see ONE total gap, add the spending you remember while it shrinks, then put the rest in Extra. */
 
 export function BalanceCheck() {
   const ledger = useApp((s) => s.ledger);
@@ -103,41 +111,55 @@ export function BalanceCheck() {
   );
   const [typed, setTyped] = useState<Record<ID, Minor | null>>({});
   const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState<{ missing: Minor; extra: Minor; count: number } | null>(null);
+  const [since, setSince] = useState(now);
+  const [result, setResult] = useState<{ gap: Minor; misplaced: Minor; leftover: GapLeftover; count: number } | null>(null);
 
-  const rows = accounts.map((a) => {
-    const expected = bal.get(a.id) ?? 0;
-    const v = typed[a.id];
-    const diff = v == null ? null : toBalance(a, v) - expected;
-    return { a, expected, v, diff, age: checkAge(checkedAt, a, t0) };
-  });
-  const entered = rows.filter((r) => r.v != null);
-  const missing = entered.reduce((s, r) => s + (r.diff! < 0 ? -r.diff! : 0), 0);
-  const extra = entered.reduce((s, r) => s + (r.diff! > 0 ? r.diff! : 0), 0);
+  const byId = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const actuals = useMemo(() => {
+    const m = new Map<ID, Minor>();
+    for (const [id, v] of Object.entries(typed)) {
+      const a = byId.get(id);
+      if (a && v != null) m.set(id, toBalance(a, v));
+    }
+    return m;
+  }, [typed, byId]);
+  const g = useMemo(() => gapSummary(ledger, actuals, t0), [ledger, actuals, t0]);
+  const counted = actuals.size;
+  const cashWorth = [...actuals].reduce((s, [id, v]) => s + afterCashOut(byId.get(id)!.type, v), 0);
+  // What you added while this check is open (the gap shrinks with each one).
+  const added = useMemo(
+    () => ledger.transactions.filter((t) => t.createdAt >= since && t.type !== 'transfer' && !t.description.startsWith('Balance check')).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [ledger.transactions, since],
+  );
+  const catName = (id?: ID) => ledger.categories.find((c) => c.id === id)?.name;
+  // Pre-pick the account that is most off, so "add" lands where the money went.
+  const worst = (sign: 1 | -1) => [...g.rows].sort((a, b) => sign * (b.difference - a.difference))[0]?.accountId;
 
-  const save = async () => {
-    if (!entered.length) return;
+  const settle = async (leftover: GapLeftover) => {
+    if (!counted || saving) return;
     setSaving(true);
     try {
-      let working = ledger;
-      const ops: Op[] = [];
-      for (const r of entered) {
-        const res = checkOps(working, r.a, toBalance(r.a, r.v!), 'record', {});
-        ops.push(...res.ops);
-        // Later rows must see categories created by earlier rows.
-        if (res.ops.some((o) => o.op === 'put' && o.kind === 'categories')) {
-          working = { ...working, categories: [...working.categories, ...res.ops.filter((o) => o.op === 'put' && o.kind === 'categories').map((o) => (o as any).row)] };
-        }
-      }
-      if (ops.length) await commit(ops, { undoable: `Balance check saved · ${entered.length} account${entered.length === 1 ? '' : 's'}` });
+      const live = getState().ledger;
+      const fresh = gapSummary(live, actuals, today());
+      const extra = systemCategory(live, 'extra');
+      const inn = systemCategory(live, 'untrackedIn');
+      const txs = settleGap(fresh.rows, { date: today(), stamp: now(), uid, extraCategoryId: extra.id, incomeCategoryId: inn.id, leftover });
+      const needs = (pred: (t: (typeof txs)[number]) => boolean) => txs.some(pred);
+      const ops: Op[] = [
+        ...(needs((t) => t.categoryId === extra.id) ? extra.ops : []),
+        ...(needs((t) => t.categoryId === inn.id) ? inn.ops : []),
+        ...txs.map((t) => put('transactions', t)),
+      ];
+      if (ops.length) await commit(ops, { undoable: 'Balance check saved' });
       const stamp = now();
       const next = { ...(checkedAt ?? {}) };
-      for (const r of entered) next[r.a.id] = stamp;
+      for (const id of actuals.keys()) next[id] = stamp;
       await updateSettings({ checkedAt: next });
-      setResult({ missing, extra, count: entered.length });
+      setResult({ gap: fresh.gap, misplaced: fresh.misplaced, leftover, count: counted });
       setTyped({});
-      window.scrollTo?.({ top: 0 });
+      setSince(now());
       document.querySelector('.content')?.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo?.({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
     }
@@ -152,63 +174,102 @@ export function BalanceCheck() {
     );
   }
 
+  const gapTone = g.gap < 0 ? 'is-neg' : g.gap > 0 ? 'is-pos' : counted ? 'is-ok' : '';
   let lastGroup = '';
   return (
     <div className="page narrow check-page">
-      <PageHeader back={() => navigate('/accounts')} title="Balance check" sub="Open your wallet, bank and bKash/Nagad apps and type what each really has. Any difference is recorded so nothing you forgot goes missing." />
+      <PageHeader back={() => navigate('/accounts')} title="Balance check" sub="Type what each account really holds. Add the spending you remember while the gap shrinks, then put whatever is left in Extra." />
+
       {result && (
         <Card className="check-result" pad>
           <Glyph icon="check" size="md" />
           <div className="check-result-text">
-            <strong>
-              {result.missing === 0 && result.extra === 0 ? 'All balances match. Great tracking!' : `Checked ${result.count} account${result.count === 1 ? '' : 's'} — balances now match`}
-            </strong>
-            {result.missing > 0 && (
+            <strong>{result.gap === 0 && result.misplaced === 0 ? 'All balances match. Great tracking!' : `Checked ${result.count} account${result.count === 1 ? '' : 's'} — balances now match`}</strong>
+            {result.gap < 0 && (
               <span>
-                <Money value={result.missing} /> you'd forgotten is now in your spending as “Untracked”.
+                <Money value={-result.gap} /> unexplained spending was added to Extra.
               </span>
             )}
-            {result.extra > 0 && (
+            {result.gap > 0 && (
               <span>
-                <Money value={result.extra} /> extra was added as income.
+                <Money value={result.gap} /> {result.leftover === 'extra' ? 'was taken off Extra.' : 'was recorded as money in.'}
+              </span>
+            )}
+            {result.misplaced > 0 && (
+              <span>
+                <Money value={result.misplaced} /> was on the wrong account and has been moved — not counted as spending.
               </span>
             )}
           </div>
           <div className="check-result-actions">
-            {result.missing > 0 && (
-              <Button variant="primary" size="sm" onClick={() => navigate('/transactions')}>
-                Sort what it was
-              </Button>
-            )}
             <Button variant="ghost" size="sm" onClick={() => setResult(null)}>
               Done
             </Button>
           </div>
         </Card>
       )}
-      {!(result && !entered.length) && (
-      <Card className="check-summary" pad>
-        <div className="check-summary-row">
-          <div>
-            <span className="check-k">Forgot to record</span>
-            <Money value={missing} className={cx('check-v', missing > 0 && 'is-neg')} decimals="never" />
+
+      {/* The one number that matters: the total gap */}
+      <Card className={cx('gap-card', gapTone)} pad>
+        <div className="gap-top">
+          <div className="gap-cell">
+            <span className="check-k">In POCKET</span>
+            <Money value={g.expected} className="gap-sub-v" decimals="never" />
           </div>
-          <div>
-            <span className="check-k">Extra found</span>
-            <Money value={extra} className={cx('check-v', extra > 0 && 'is-pos')} decimals="never" />
-          </div>
-          <div>
-            <span className="check-k">Entered</span>
-            <span className="check-v num">
-              {entered.length}/{rows.length}
-            </span>
+          <span className="gap-op" aria-hidden>
+            vs
+          </span>
+          <div className="gap-cell">
+            <span className="check-k">Really have</span>
+            <Money value={g.actual} className="gap-sub-v" decimals="never" />
           </div>
         </div>
-        <p className="form-note">
-          <span>Missing money is saved as “Untracked” spending, so your spending totals stay honest. Tap it later in Transactions to change the category.</span>
+        <div className="gap-main">
+          <span className="check-k">{g.gap < 0 ? 'Spent but not recorded' : g.gap > 0 ? 'More than recorded' : 'Gap'}</span>
+          <Money value={Math.abs(g.gap)} className={cx('gap-v', gapTone)} />
+        </div>
+        <p className="gap-hint">
+          {!counted
+            ? 'Type a real balance below to start. Accounts you skip are left out.'
+            : g.gap < 0
+              ? 'Retrace your steps and add what you remember. Whatever is left goes to Extra.'
+              : g.gap > 0
+                ? 'Add money you forgot to record, or take the rest off Extra.'
+                : g.misplaced > 0
+                  ? 'Totals match — some money is just on the wrong account. Saving moves it, nothing counts as spending.'
+                  : 'Everything matches ✓'}
         </p>
+        {counted > 0 && cashWorth !== g.actual && (
+          <p className="gap-cash">
+            Worth in cash after bKash/Nagad/Rocket cash-out charge: <Money value={cashWorth} decimals="never" />
+          </p>
+        )}
+        {counted > 0 && g.gap !== 0 && (
+          <div className="gap-actions">
+            {g.gap < 0 ? (
+              <Button variant="secondary" icon="plus" block onClick={() => openTxForm({ type: 'expense', accountId: worst(-1) })}>
+                Add spending I remember
+              </Button>
+            ) : (
+              <Button variant="secondary" icon="plus" block onClick={() => openTxForm({ type: 'income', accountId: worst(1) })}>
+                Add money I got
+              </Button>
+            )}
+          </div>
+        )}
+        {added.length > 0 && (
+          <div className="gap-added">
+            <span className="check-k">Added during this check</span>
+            {added.map((t) => (
+              <button key={t.id} type="button" className="gap-added-row" onClick={() => showTx(t.id)}>
+                <span>{t.description || catName(t.categoryId) || 'Transaction'}</span>
+                <Money value={t.type === 'expense' ? -t.amount : t.amount} plus className={t.type === 'expense' ? 'is-neg' : 'is-pos'} />
+              </button>
+            ))}
+          </div>
+        )}
       </Card>
-      )}
+
       <div
         className="check-list stagger"
         onKeyDown={(e) => {
@@ -220,30 +281,33 @@ export function BalanceCheck() {
           else e.target.blur();
         }}
       >
-        {rows.map(({ a, expected, v, diff, age }) => {
+        {accounts.map((a) => {
+          const expected = bal.get(a.id) ?? 0;
+          const v = typed[a.id];
+          const diff = v == null ? null : toBalance(a, v) - expected;
           const group = GROUP_OF[a.type];
           const head = group !== lastGroup ? GROUP_LABEL[group] : null;
           lastGroup = group;
           return (
             <div key={a.id} className="check-block">
               {head && <h2 className="group-label">{head}</h2>}
-              <div className={cx('card mat-solid check-row', diff === 0 && 'is-ok', diff != null && diff !== 0 && 'is-off')}>
+              <div className={cx('card mat-solid check-row', diff === 0 && 'is-ok', diff != null && diff < 0 && 'is-off', diff != null && diff > 0 && 'is-over')}>
                 <Glyph icon={ACCOUNT_ICON[a.type]} size="sm" color={ACCOUNT_COLOR[a.type]} />
                 <div className="check-name">
                   <strong>{a.name}</strong>
                   <small>
                     {a.type === 'credit' ? 'Owed in app ' : 'In app '}
-                    <Money value={toDisplay(a, expected)} /> · {checkLabel(age)}
+                    <Money value={toDisplay(a, expected)} /> · {checkLabel(checkAge(checkedAt, a, t0))}
                   </small>
                   {diff != null && (
                     <span className={cx('check-diff', diff < 0 ? 'is-neg' : diff > 0 ? 'is-pos' : 'is-ok')}>
-                      {diff === 0 ? 'Matches ✓' : diff < 0 ? <>Untracked spending <Money value={-diff} /></> : <>Untracked money in <Money value={diff} /></>}
+                      {diff === 0 ? 'Matches ✓' : diff < 0 ? <>Short by <Money value={-diff} /></> : <>Over by <Money value={diff} /></>}
                     </span>
                   )}
                 </div>
                 <div className="check-input">
                   <MoneyInput value={v ?? null} onChange={(x) => { setResult(null); setTyped((t) => ({ ...t, [a.id]: x })); }} placeholder={hidden ? '••••' : a.type === 'credit' ? 'Owed now' : 'Real balance'} allowNegative={a.type !== 'credit'} />
-                  <button type="button" className={cx('chip check-same', diff === 0 && 'is-active')} onClick={() => setTyped((t) => ({ ...t, [a.id]: toDisplay(a, expected) }))}>
+                  <button type="button" className={cx('chip check-same', diff === 0 && 'is-active')} onClick={() => { setResult(null); setTyped((t) => ({ ...t, [a.id]: toDisplay(a, expected) })); }}>
                     Same
                   </button>
                 </div>
@@ -252,13 +316,31 @@ export function BalanceCheck() {
           );
         })}
       </div>
+
       <div className="check-actions">
-        <Button variant="ghost" onClick={() => setTyped({})} disabled={!entered.length}>
+        <div className="check-bar">
+        <Button variant="ghost" onClick={() => setTyped({})} disabled={!counted || saving}>
           Clear
         </Button>
-        <Button variant="primary" icon="check" onClick={save} disabled={!entered.length || saving}>
-          {entered.length ? `Save check (${entered.length})` : 'Enter a balance to save'}
+        {g.gap > 0 && (
+          <Button variant="secondary" onClick={() => settle('income')} disabled={saving}>
+            As income
+          </Button>
+        )}
+        <Button variant="primary" icon="check" className="check-go" onClick={() => settle('extra')} loading={saving} disabled={!counted}>
+          {!counted ? (
+            'Type a balance to start'
+          ) : g.gap < 0 ? (
+            <>Put <Money value={-g.gap} decimals="never" /> in Extra</>
+          ) : g.gap > 0 ? (
+            <>Take <Money value={g.gap} decimals="never" /> off Extra</>
+          ) : g.misplaced > 0 ? (
+            'Fix accounts'
+          ) : (
+            'Mark as checked'
+          )}
         </Button>
+        </div>
       </div>
     </div>
   );

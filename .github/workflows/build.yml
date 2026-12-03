@@ -41,6 +41,19 @@ jobs:
           else
             echo "release=false" >> $GITHUB_OUTPUT
           fi
+      - name: Release notes from CHANGELOG.md
+        if: steps.v.outputs.release == 'true'
+        run: |
+          V=${{ steps.v.outputs.version }}
+          awk -v v="$V" '/^## \[/ { if (f) exit; if (index($0, "## [" v "]") == 1) { f = 1; next } } f' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no '## [$V]' section. Add release notes before releasing."
+            exit 1
+          fi
+          cat notes.md
+      - uses: actions/upload-artifact@v4
+        if: steps.v.outputs.release == 'true'
+        with: { name: notes, path: notes.md, if-no-files-found: error }
 
   test:
     name: Engine tests
@@ -229,19 +242,40 @@ jobs:
         with: { name: windows, path: dist }
       - uses: actions/download-artifact@v4
         with: { name: android, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: notes, path: notes }
       - name: In-app update manifest (latest.json) for Windows
         run: |
           V=${{ needs.version.outputs.version }}
           SIG="dist/POCKET_${V}_windows_x64-setup.exe.sig"
           if [ -f "$SIG" ]; then
             URL="https://github.com/$GITHUB_REPOSITORY/releases/download/v$V/POCKET_${V}_windows_x64-setup.exe"
-            jq -n --arg v "$V" --arg sig "$(cat "$SIG")" --arg url "$URL" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)"               '{version: $v, notes: "See the release page for what changed.", pub_date: $date,
+            jq -n --arg v "$V" --arg sig "$(cat "$SIG")" --arg url "$URL" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --rawfile notes notes/notes.md               '{version: $v, notes: $notes, pub_date: $date,
                 platforms: {"windows-x86_64": {signature: $sig, url: $url}, "windows-x86_64-nsis": {signature: $sig, url: $url}}}' > dist/latest.json
             cat dist/latest.json
           else
             echo "::warning::No updater signature — this release won't be offered as an in-app update on Windows."
           fi
       - run: ls -la dist && (cd dist && sha256sum * > SHA256SUMS.txt)
+      - name: Release page text (what's new + downloads)
+        run: |
+          {
+            cat notes/notes.md
+            echo
+            cat <<'MD'
+          ## Download
+
+          | Platform | File |
+          |---|---|
+          | **Windows** (recommended) | `POCKET_*_windows_x64-setup.exe` |
+          | Windows (MSI, for managed installs) | `POCKET_*_windows_x64.msi` |
+          | **Android** 8.0+ | `POCKET_*_android.apk` — allow "Install unknown apps" for your browser/file manager |
+
+          Your data stays on your device, encrypted. Nothing is uploaded.
+          Verify downloads with `SHA256SUMS.txt`.
+          MD
+          } > body.md
+          cat body.md
       - name: Remove a stale draft for this version (from an interrupted publish)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -257,16 +291,6 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: POCKET v${{ needs.version.outputs.version }}
           make_latest: true
-          generate_release_notes: true
+          generate_release_notes: false
           files: dist/*
-          body: |
-            ## Download
-
-            | Platform | File |
-            |---|---|
-            | **Windows** (recommended) | `POCKET_*_windows_x64-setup.exe` |
-            | Windows (MSI, for managed installs) | `POCKET_*_windows_x64.msi` |
-            | **Android** 8.0+ | `POCKET_*_android.apk` — allow "Install unknown apps" for your browser/file manager |
-
-            Your data stays on your device, encrypted. Nothing is uploaded.
-            Verify downloads with `SHA256SUMS.txt`.
+          body_path: body.md
