@@ -1,0 +1,300 @@
+12-03 19:53:26.050  5664  5919 W PhenotypeConfigurationU: bwix: No package exists for config package: com.google.android.gms.chimera_debug
+12-03 19:53:27.737   523  1987 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:29.123   523  1987 W ActivityManager: Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-03 19:53:29.153  1047  5198 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-03 19:53:29.631  1047  4259 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-03 19:53:29.898  1047  4259 V SettingsSearchProvider: com.android.settings.development.WirelessDebuggingFragment$2@f0689d tried to add an empty non-indexable key
+12-03 19:53:30.660   523   614 D ActivityManager: freezing 3156 com.google.android.gms.unstable
+12-03 19:53:31.669   523   618 W ActivityManager: Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+12-03 19:53:32.246   523  2346 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:34.241   523  1987 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:34.417  5717  6326 I GmsDebugLogger: [73] 1801
+12-03 19:53:34.418  5717  6326 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:53:34.420  5717  6326 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:53:36.017   523   614 D ActivityManager: freezing 2747 com.google.android.apps.wallpaper
+12-03 19:53:38.061   523   614 D ActivityManager: freezing 1682 com.google.android.apps.youtube.music
+12-03 19:53:38.080   523   614 D ActivityManager: freezing 2797 com.google.android.tts
+12-03 19:53:38.236   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:39.438   523   614 D ActivityManager: freezing 4751 com.google.android.googlequicksearchbox
+12-03 19:53:39.812   523   614 D ActivityManager: freezing 3964 com.google.android.gm
+12-03 19:53:39.968   523   614 D ActivityManager: freezing 3856 com.google.android.projection.gearhead:shared
+12-03 19:53:40.166   523   614 D ActivityManager: freezing 1726 com.google.android.youtube
+12-03 19:53:40.201   523   537 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:42.222   523   614 D ActivityManager: freezing 4834 com.google.android.settings.intelligence
+12-03 19:53:42.223   523   614 D ActivityManager: freezing 4292 com.google.android.marvin.talkback
+12-03 19:53:42.223   523   614 D ActivityManager: freezing 4287 com.google.android.healthconnect.controller
+12-03 19:53:42.223   523   614 D ActivityManager: freezing 1321 com.google.android.cellbroadcastreceiver
+12-03 19:53:42.223   523   614 D ActivityManager: freezing 3223 com.android.traceur
+12-03 19:53:42.224   523   614 D ActivityManager: freezing 4267 com.android.emergency
+12-03 19:53:42.224   523   614 D ActivityManager: freezing 1047 com.android.settings
+12-03 19:53:44.228   523  1295 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:45.856   523   614 D ActivityManager: freezing 2370 com.google.android.contacts
+12-03 19:53:46.219   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:47.278   523   614 D ActivityManager: freezing 5820 com.google.android.gms.ui
+12-03 19:53:50.191   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:50.442   523   614 D ActivityManager: freezing 2131 com.google.android.as.oss
+12-03 19:53:52.000   523   614 D ActivityManager: freezing 838 com.google.android.permissioncontroller
+12-03 19:53:52.988   523  2349 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:55.016   523  2349 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:53:57.469  5717  6715 I GmsDebugLogger: [73] 1801
+12-03 19:53:57.471  5717  6715 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:53:57.473  5717  6715 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:53:59.012   523  1987 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:00.998   523  1295 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:05.019   523  2071 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:07.011   523  2349 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:07.739   523  1987 D ActivityManager: sync unfroze 3156 com.google.android.gms.unstable for 6
+12-03 19:54:07.873  5717  6791 I GmsDebugLogger: [73] 1801
+12-03 19:54:07.875  5717  6791 I GmsDebugLogger: [30] [MapsCoreDynamite.integ:264320701100800]
+12-03 19:54:07.878  5717  6791 I GmsDebugLogger: [83] 1 [maps_core]
+12-03 19:54:07.949  5717  6813 I GmsDebugLogger: [73] 1801
+12-03 19:54:07.957  5717  6813 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:54:07.965  5717  6813 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:54:08.041  5717  6791 I PeopleInitIntentOp: Not initializing debuggability [CONTEXT service_id=5 ]
+12-03 19:54:08.130  5717  5816 I GmsDebugLogger: [73] 1801
+12-03 19:54:08.133  5717  5816 I GmsDebugLogger: [30] [VisionBarcode.optional:231818100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:231818100000]
+12-03 19:54:08.149  5717  5816 I GmsDebugLogger: [83] 1 [mlkit.barcode.ui]
+12-03 19:54:08.183  5717  6813 I GmsDebugLogger: [73] 1801
+12-03 19:54:08.184  5717  6813 I GmsDebugLogger: [30] [TfliteDynamiteDynamite.integ:264010405100800]
+12-03 19:54:08.184  5717  6813 I GmsDebugLogger: [83] 1 [tflite_dynamite]
+12-03 19:54:08.261  5717  5816 I GmsDebugLogger: [73] 1801
+12-03 19:54:08.262  5717  5816 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:54:08.264  5717  5816 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:54:08.687   523   817 D ActivityManager: sync unfroze 838 com.google.android.permissioncontroller for 6
+12-03 19:54:09.033   523   607 D ActivityManager: sync unfroze 2370 com.google.android.contacts for 6
+12-03 19:54:09.870   523  1989 D ActivityManager: sync unfroze 3715 com.google.android.rkpdapp for 6
+12-03 19:54:11.119   523   537 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:13.052   523   537 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:17.074   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:18.178  5717  5768 I GmsDebugLogger: [73] 1801
+12-03 19:54:18.180  5717  5768 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[VisionBarcode.optional:231818100800],[MapsCoreDynamite.integ:264320701100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800],[MlkitBarcodeUi.optional:231818100000]
+12-03 19:54:19.078   523  1985 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:19.878   523   614 D ActivityManager: freezing 3715 com.google.android.rkpdapp
+12-03 19:54:20.375   523   614 D ActivityManager: freezing 3156 com.google.android.gms.unstable
+12-03 19:54:23.067   523  2322 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:25.045   523  2322 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:25.791  5717  6944 I GmsDebugLogger: [73] 1801
+12-03 19:54:25.792  5717  6944 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:54:25.794  5717  6944 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:54:29.035   523  2347 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:31.073   523  2351 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:35.076   523  2351 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:37.066   523   754 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:37.608   523   614 D ActivityManager: freezing 2370 com.google.android.contacts
+12-03 19:54:41.052   523  2351 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:41.078   523   614 D ActivityManager: freezing 838 com.google.android.permissioncontroller
+12-03 19:54:43.060   523  2351 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:47.050   523  1985 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:49.045   523   754 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:53.058   523  2347 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:55.451   523   614 D ActivityManager: freezing 4285 com.google.android.apps.messaging
+12-03 19:54:55.819   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:57.820   523  2347 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:54:59.384   523   614 D ActivityManager: freezing 1775 android.process.acore
+12-03 19:55:00.901  5717  7229 I GmsDebugLogger: [73] 1801
+12-03 19:55:00.906  5717  7229 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:55:00.907  5717  7229 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:55:00.958   523   754 D ActivityManager: sync unfroze 3156 com.google.android.gms.unstable for 6
+12-03 19:55:01.881   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:03.864   523  1985 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:05.220   523   552 D ActivityManager: sync unfroze 2821 com.android.chrome for 3
+12-03 19:55:07.869   523   596 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:08.505   523   596 D ActivityManager: sync unfroze 3715 com.google.android.rkpdapp for 6
+12-03 19:55:09.979   523  2322 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:13.963  7305  7320 I AndroidRuntime: NOTE: attach of thread 'binder:7305_3' failed
+12-03 19:55:13.987   523   754 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:15.254   523   614 D ActivityManager: freezing 2821 com.android.chrome
+12-03 19:55:15.982   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:18.522   523   614 D ActivityManager: freezing 3715 com.google.android.rkpdapp
+12-03 19:55:18.875   523   614 D ActivityManager: freezing 3156 com.google.android.gms.unstable
+12-03 19:55:19.978   523  2322 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:21.961   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:25.967   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:27.973   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:31.968   523  2347 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:33.972   523  1989 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:37.985   523  2347 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:39.944   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:43.952   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:45.979   523  2322 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:49.934   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:55:51.938   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:01.935   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:04.741   523  2322 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:06.715   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:10.719   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:10.949  5717  7619 I GmsDebugLogger: [73] 1801
+12-03 19:56:10.950  5717  7619 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:56:10.954  5717  7619 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:56:12.743   523   596 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:16.770   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:18.733   523   982 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:22.714   523  2347 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:24.714   523   982 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:28.721   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:30.677   523  1989 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:31.899  1588  1588 D AugmentedAutofillService: handleOnConnected(): debug=true, verbose=false
+12-03 19:56:36.702   523   596 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:39.494   523  2351 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:41.452   523  2351 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:45.501   523   982 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:47.432   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:51.417   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:53.429   523   596 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:57.433   523  1989 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:56:59.430   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:03.457   523   754 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:05.447   523   754 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:11.441   523   982 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:12.543   523   596 D ActivityManager: sync unfroze 3156 com.google.android.gms.unstable for 6
+12-03 19:57:13.442   523  2322 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:17.450   523  1989 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:19.397   523  1989 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:23.420   523  1830 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:25.368   523  1830 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:27.601   523   614 D ActivityManager: freezing 3156 com.google.android.gms.unstable
+12-03 19:57:29.371   523  1987 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:31.360   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:35.316   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:37.296   523  1989 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:43.294   523  2349 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:46.103   523  1296 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:48.055   523  1985 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:52.075   523   754 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:54.048   523  1296 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:57:58.087   523  2072 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:00.097   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:01.084   523   614 D ActivityManager: freezing 2901 com.google.android.dialer
+12-03 19:58:04.086   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:06.101   523   754 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:10.101   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:12.067   523   754 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:18.075   523  2351 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:20.886   523   596 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:22.830   523   596 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:25.646   523   614 D ActivityManager: freezing 5717 com.google.android.gms
+12-03 19:58:26.847   523  2348 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:26.991   523   618 D ActivityManager: sync unfroze 5717 com.google.android.gms for 6
+12-03 19:58:27.007   523   607 D ActivityManager: sync unfroze 3856 com.google.android.projection.gearhead:shared for 6
+12-03 19:58:27.018   523  2351 D ActivityManager: sync unfroze 1775 android.process.acore for 7
+12-03 19:58:27.050  5717  8418 I GmsDebugLogger: [73] 1801
+12-03 19:58:27.050  5717  8418 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:58:27.055  5717  8418 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:58:28.142   523   552 D ActivityManager: sync unfroze 2797 com.google.android.tts for 3
+12-03 19:58:28.167   523   552 D ActivityManager: sync unfroze 1682 com.google.android.apps.youtube.music for 3
+12-03 19:58:28.226   523   552 D ActivityManager: sync unfroze 4285 com.google.android.apps.messaging for 3
+12-03 19:58:28.249   523   552 D ActivityManager: sync unfroze 4834 com.google.android.settings.intelligence for 3
+12-03 19:58:28.389   523   552 D ActivityManager: sync unfroze 4751 com.google.android.googlequicksearchbox for 3
+12-03 19:58:28.445   523   552 D ActivityManager: sync unfroze 2370 com.google.android.contacts for 3
+12-03 19:58:28.660   523   552 D ActivityManager: sync unfroze 2901 com.google.android.dialer for 3
+12-03 19:58:28.716   523   552 D ActivityManager: sync unfroze 3964 com.google.android.gm for 3
+12-03 19:58:28.755   523  2348 W ActivityManager: Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-03 19:58:28.763   523  2348 D ActivityManager: sync unfroze 1047 com.android.settings for 7
+12-03 19:58:28.790  1047  8492 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-03 19:58:28.836   523   552 D ActivityManager: sync unfroze 4292 com.google.android.marvin.talkback for 3
+12-03 19:58:29.001   523  1987 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:29.214   523   552 D ActivityManager: sync unfroze 1726 com.google.android.youtube for 3
+12-03 19:58:29.303  1047  8494 D PrefCtrlListHelper: Could not find Context-only controller for pref: com.google.android.settings.applications.specialaccess.DebuggingDataPreferenceController
+12-03 19:58:29.425  1047  8494 V SettingsSearchProvider: com.android.settings.development.WirelessDebuggingFragment$2@f0689d tried to add an empty non-indexable key
+12-03 19:58:29.489  5717  8416 I GmsDebugLogger: [73] 1801
+12-03 19:58:29.494  5717  8416 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:58:29.518  5717  8416 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:58:29.533   523   597 I ActivityManager: Process com.android.emergency (pid 4267) early provider death
+12-03 19:58:29.537   523   597 I ActivityManager: Process com.android.emergency (pid 4267) has died: cch+25 CEM 
+12-03 19:58:29.550   523  2115 V ActivityManager: Got obituary of 4267:com.android.emergency
+12-03 19:58:29.570   523   553 I ActivityManager: Start proc 8544:com.android.emergency/u0a168 for content provider {com.android.emergency/com.android.emergency.EmergencySearchIndexablesProvider}
+12-03 19:58:29.580   523   597 I ActivityManager: Process com.google.android.gms.ui (pid 5820) early provider death
+12-03 19:58:29.580   523   597 I ActivityManager: Process com.google.android.gms.ui (pid 5820) has died: cch+55 CEM 
+12-03 19:58:29.584   523   597 I ActivityManager: Process com.google.android.healthconnect.controller (pid 4287) early provider death
+12-03 19:58:29.584   523   597 I ActivityManager: Process com.google.android.healthconnect.controller (pid 4287) has died: cch+85 CEM 
+12-03 19:58:29.587   523  2347 W ActivityManager: ProcessRecord{1d789f0 0:com.google.android.gms.ui/u0a130} is attached to a previous process 5820
+12-03 19:58:29.588   523   898 I ActivityManager: Process com.google.android.cellbroadcastreceiver (pid 1321) early provider death
+12-03 19:58:29.588   523   898 I ActivityManager: Process com.google.android.cellbroadcastreceiver (pid 1321) has died: cch+85 CEM 
+12-03 19:58:29.589   523  1830 W ActivityManager: ProcessRecord{7309de8 0:com.google.android.healthconnect.controller/u0a186} is attached to a previous process 4287
+12-03 19:58:29.592   523   898 W ActivityManager: ProcessRecord{460edc1 0:com.google.android.cellbroadcastreceiver/u0a188} is attached to a previous process 1321
+12-03 19:58:29.592   523  1987 W ActivityManager: ProcessRecord{1d789f0 0:com.google.android.gms.ui/u0a130} is attached to a previous process 5820
+12-03 19:58:29.593   523  2115 I ActivityManager: Process com.android.traceur (pid 3223) early provider death
+12-03 19:58:29.593   523  2115 I ActivityManager: Process com.android.traceur (pid 3223) has died: cch+85 CEM 
+12-03 19:58:29.596   523  2340 I ActivityManager: Process com.google.android.permissioncontroller (pid 838) early provider death
+12-03 19:58:29.596   523  2340 I ActivityManager: Process com.google.android.permissioncontroller (pid 838) has died: cch+75 CEM 
+12-03 19:58:29.598   523  2322 W ActivityManager: ProcessRecord{b0a9491 0:com.google.android.permissioncontroller/u0a191} is attached to a previous process 838
+12-03 19:58:29.599   523  1987 W ActivityManager: ProcessRecord{b0a9491 0:com.google.android.permissioncontroller/u0a191} is attached to a previous process 838
+12-03 19:58:29.599   523  2115 W ActivityManager: ProcessRecord{b0a9491 0:com.google.android.permissioncontroller/u0a191} is attached to a previous process 838
+12-03 19:58:29.600   523  1830 W ActivityManager: ProcessRecord{4345cf7 0:com.android.traceur/u0a116} is attached to a previous process 3223
+12-03 19:58:29.603   523  1830 V ActivityManager: Got obituary of 4287:com.google.android.healthconnect.controller
+12-03 19:58:29.603   523  2115 V ActivityManager: Got obituary of 5820:com.google.android.gms.ui
+12-03 19:58:29.609   523   553 I ActivityManager: Start proc 8557:com.google.android.healthconnect.controller/u0a186 for content provider {com.google.android.healthconnect.controller/com.android.healthconnect.controller.searchindexables.HealthConnectSearchIndexablesProvider}
+12-03 19:58:29.615   523   553 I ActivityManager: Start proc 8564:com.google.android.gms.ui/u0a130 for content provider {com.google.android.gms/com.google.android.gms.accountsettings.content.SettingsSearchContentProvider}
+12-03 19:58:29.628   523  2347 V ActivityManager: Got obituary of 3223:com.android.traceur
+12-03 19:58:29.630   523   597 V ActivityManager: Got obituary of 1321:com.google.android.cellbroadcastreceiver
+12-03 19:58:29.637  8544  8544 E droid.emergency: Not starting debugger since process cannot load the jdwp agent.
+12-03 19:58:29.639  8557  8557 E nect.controller: Not starting debugger since process cannot load the jdwp agent.
+12-03 19:58:29.639   523   553 I ActivityManager: Start proc 8579:com.android.traceur/u0a116 for content provider {com.android.traceur/com.android.traceur.SearchProvider}
+12-03 19:58:29.648   523   553 W ActivityManager: Slow operation: 55ms so far, now at startProcess: returned from zygote!
+12-03 19:58:29.649   523   553 W ActivityManager: Slow operation: 56ms so far, now at startProcess: done updating battery stats
+12-03 19:58:29.649   523   553 W ActivityManager: Slow operation: 56ms so far, now at startProcess: building log message
+12-03 19:58:29.649   523   553 I ActivityManager: Start proc 8594:com.google.android.cellbroadcastreceiver/u0a188 for content provider {com.google.android.cellbroadcastreceiver/com.android.cellbroadcastreceiver.CellBroadcastSearchIndexableProvider}
+12-03 19:58:29.649   523   553 W ActivityManager: Slow operation: 57ms so far, now at startProcess: starting to update pids map
+12-03 19:58:29.649   523   553 W ActivityManager: Slow operation: 57ms so far, now at startProcess: done updating pids map
+12-03 19:58:29.661  8564  8564 E .android.gms.ui: Not starting debugger since process cannot load the jdwp agent.
+12-03 19:58:29.689  8579  8579 E android.traceur: Not starting debugger since process cannot load the jdwp agent.
+12-03 19:58:29.692  8594  8594 E oadcastreceiver: Not starting debugger since process cannot load the jdwp agent.
+12-03 19:58:29.714   523  1986 V ActivityManager: Got obituary of 838:com.google.android.permissioncontroller
+12-03 19:58:29.714   523   553 W ActivityManager: Slow operation: 116ms so far, now at startProcess: asking zygote to start proc
+12-03 19:58:29.721   523   553 W ActivityManager: Slow operation: 123ms so far, now at startProcess: returned from zygote!
+12-03 19:58:29.721   523   553 W ActivityManager: Slow operation: 124ms so far, now at startProcess: done updating battery stats
+12-03 19:58:29.721   523   553 W ActivityManager: Slow operation: 124ms so far, now at startProcess: building log message
+12-03 19:58:29.721   523   553 I ActivityManager: Start proc 8643:com.google.android.permissioncontroller/u0a191 for content provider {com.google.android.permissioncontroller/com.android.permissioncontroller.role.service.RoleSearchIndexablesProvider}
+12-03 19:58:29.721   523   553 W ActivityManager: Slow operation: 124ms so far, now at startProcess: starting to update pids map
+12-03 19:58:29.722   523   553 W ActivityManager: Slow operation: 125ms so far, now at startProcess: done updating pids map
+12-03 19:58:29.742   523  2115 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10168. pid: 8544
+12-03 19:58:29.768   523  1830 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10186. pid: 8557
+12-03 19:58:29.827  8643  8643 E ssioncontroller: Not starting debugger since process cannot load the jdwp agent.
+12-03 19:58:29.833   523  1296 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10188. pid: 8594
+12-03 19:58:29.839   523  1296 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10116. pid: 8579
+12-03 19:58:29.875   523  1102 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10130. pid: 8564
+12-03 19:58:29.968   523  2115 I ActivityManager: Flag disabled. Ignoring finishAttachApplication from uid: 10191. pid: 8643
+12-03 19:58:33.657   523  1986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:35.738   523   597 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:38.251   523   614 D ActivityManager: freezing 1682 com.google.android.apps.youtube.music
+12-03 19:58:38.252   523   614 D ActivityManager: freezing 2797 com.google.android.tts
+12-03 19:58:38.889   523   614 D ActivityManager: freezing 3964 com.google.android.gm
+12-03 19:58:39.229   523   614 D ActivityManager: freezing 3856 com.google.android.projection.gearhead:shared
+12-03 19:58:39.232   523   614 D ActivityManager: freezing 4751 com.google.android.googlequicksearchbox
+12-03 19:58:39.258   523   614 D ActivityManager: freezing 2901 com.google.android.dialer
+12-03 19:58:39.412   523   614 D ActivityManager: freezing 1726 com.google.android.youtube
+12-03 19:58:39.539   523   614 D ActivityManager: freezing 1734 com.google.process.gapps
+12-03 19:58:39.539   523   614 D ActivityManager: freezing 2134 android.process.media
+12-03 19:58:39.539   523   614 D ActivityManager: freezing 3795 com.google.android.configupdater
+12-03 19:58:39.714   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:41.716   523  1968 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:41.797   523   614 D ActivityManager: freezing 4834 com.google.android.settings.intelligence
+12-03 19:58:41.797   523   614 D ActivityManager: freezing 8579 com.android.traceur
+12-03 19:58:41.798   523   614 D ActivityManager: freezing 8594 com.google.android.cellbroadcastreceiver
+12-03 19:58:41.798   523   614 D ActivityManager: freezing 4292 com.google.android.marvin.talkback
+12-03 19:58:41.798   523   614 D ActivityManager: freezing 8557 com.google.android.healthconnect.controller
+12-03 19:58:41.798   523   614 D ActivityManager: freezing 8544 com.android.emergency
+12-03 19:58:41.798   523   614 D ActivityManager: freezing 1047 com.android.settings
+12-03 19:58:45.796   523  2071 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:47.038  5717  8856 I GmsDebugLogger: [73] 1801
+12-03 19:58:47.039  5717  8856 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:58:47.074  5717  8856 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:58:47.098   523   614 D ActivityManager: freezing 8564 com.google.android.gms.ui
+12-03 19:58:47.814   523  1295 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:53.785   523  2349 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:56.604   523  2349 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:58.605   523   986 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:58:58.970   523   614 D ActivityManager: freezing 2370 com.google.android.contacts
+12-03 19:59:02.478   523   614 D ActivityManager: freezing 8643 com.google.android.permissioncontroller
+12-03 19:59:02.599   523  1987 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:59:04.562   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:59:08.580   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:59:10.547   523  1296 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:59:14.532   523  1296 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:59:16.528   523  2349 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:59:20.572   523  1987 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:59:22.100  5717  9089 I GmsDebugLogger: [73] 1801
+12-03 19:59:22.101  5717  9089 I GmsDebugLogger: [30] [VisionOcrDynamite.integ:231602402100000],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitOcrCommon.optional:231818100800]
+12-03 19:59:22.102  5717  9089 I GmsDebugLogger: [83] 1 [vision.ocr]
+12-03 19:59:22.533   523  2340 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-03 19:59:28.529   523  1296 W ActivityManager: Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
