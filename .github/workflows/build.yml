@@ -174,7 +174,15 @@ jobs:
           echo "Replacing $MA"; cat "$MA"
           cp src-tauri/android-overrides/MainActivity.kt "$MA"
       - name: Build APK
-        run: npx tauri android build --apk --target aarch64 armv7 x86_64
+        # Maven Central / the Gradle plugin portal sometimes rate-limit shared runners (HTTP 429)
+        # while Gradle downloads its plugins. Retry with a pause; a real build error fails all 3.
+        run: |
+          for i in 1 2 3; do
+            npx tauri android build --apk --target aarch64 armv7 x86_64 && exit 0
+            echo "::warning::Android build attempt $i failed; retrying in $((i * 60))s"
+            sleep $((i * 60))
+          done
+          exit 1
       - name: Sign APK
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
