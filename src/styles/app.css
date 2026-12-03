@@ -3889,3 +3889,18 @@
   animation-delay: 380ms;
   animation-duration: 700ms;
 }
+
+/* Plan line sheet: transaction row + its delete button */
+.line-tx {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.line-tx > .tx-row {
+  flex: 1;
+  min-width: 0;
+}
+.line-tx > .icon-btn {
+  flex-shrink: 0;
+  color: var(--text-3);
+}

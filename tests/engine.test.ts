@@ -17,6 +17,7 @@ import {
   monthlyPlan,
   lineTransactions,
   lineAmount,
+  adjustLineActual,
   monthRange,
   netWorth,
   parseCsv,
@@ -356,4 +357,15 @@ test('account groups, transfer fees and check age', () => {
   assert.equal(transferFee({ accountId: 'bk', date: '2026-07-04', description: '' }, 0, { id: 'f', stamp, categoryId: 'fees' }), null);
   assert.equal(daysSince('2026-07-01T10:00:00Z', '2026-07-08'), 7);
   assert.equal(daysSince(undefined, '2026-07-08'), null);
+});
+
+test('editing a plan line Actual changes the fewest transactions', () => {
+  const a = tx({ type: 'income', amount: 500_00, accountId: 'bank', date: '2026-07-05' });
+  const b = tx({ type: 'income', amount: 300_00, accountId: 'bank', date: '2026-07-02' });
+  const newestFirst = [a, b];
+  assert.deepEqual(adjustLineActual(newestFirst, 0), { update: [], remove: [a.id, b.id], add: 0 });
+  assert.deepEqual(adjustLineActual(newestFirst, 1_000_00), { update: [], remove: [], add: 200_00 });
+  assert.deepEqual(adjustLineActual(newestFirst, 600_00), { update: [{ id: a.id, amount: 300_00 }], remove: [], add: 0 });
+  assert.deepEqual(adjustLineActual(newestFirst, 200_00), { update: [{ id: b.id, amount: 200_00 }], remove: [a.id], add: 0 });
+  assert.deepEqual(adjustLineActual([], 50_00), { update: [], remove: [], add: 50_00 });
 });

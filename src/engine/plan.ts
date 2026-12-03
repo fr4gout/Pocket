@@ -271,3 +271,32 @@ export function lineTransactions(ledger: Pick<Ledger, 'transactions'>, range: Da
 
 /** Signed amount of a transaction inside a plan line (refunds reduce it). */
 export const lineAmount = (t: Transaction): Minor => (t.type === 'refund' ? -t.amount : t.amount);
+
+/**
+ * Edit a line's Actual directly. Given the line's transactions (newest first, from
+ * `lineTransactions`), returns the smallest change that makes them sum to `target`:
+ *  - 0 removes them all;
+ *  - lower shrinks/removes the newest purchases or receipts first;
+ *  - higher adds the difference as one new transaction (`add`).
+ * Balances follow because they are computed from the same transactions.
+ */
+export function adjustLineActual(txs: Transaction[], target: Minor): { update: { id: ID; amount: Minor }[]; remove: ID[]; add: Minor } {
+  const current = txs.reduce((s, t) => s + lineAmount(t), 0);
+  if (target <= 0) return { update: [], remove: txs.map((t) => t.id), add: 0 };
+  if (target >= current) return { update: [], remove: [], add: target - current };
+  let need = current - target;
+  const update: { id: ID; amount: Minor }[] = [];
+  const remove: ID[] = [];
+  for (const t of txs) {
+    if (need <= 0) break;
+    if (t.type === 'refund') continue;
+    if (t.amount <= need) {
+      remove.push(t.id);
+      need -= t.amount;
+    } else {
+      update.push({ id: t.id, amount: t.amount - need });
+      need = 0;
+    }
+  }
+  return { update, remove, add: 0 };
+}

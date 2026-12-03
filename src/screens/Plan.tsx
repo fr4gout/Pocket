@@ -3,8 +3,8 @@
  * Budget column is editable in place; Actual column is computed from transactions.
  */
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { CURRENCY, fmtCycle, fmtDate, lineAmount, lineTransactions, monthlyPlan, type Minor, type PlanLine, type PlanSection, type PlanSectionKey } from '../engine';
-import { commit, del, put, uid, useApp } from '../data/store';
+import { CURRENCY, adjustLineActual, fmtCycle, fmtDate, lineAmount, lineTransactions, monthlyPlan, sortTx, today, type Transaction, type Minor, type PlanLine, type PlanSection, type PlanSectionKey } from '../engine';
+import { commit, del, now, put, uid, useApp } from '../data/store';
 import { openTxForm, usePeriod } from '../data/ui';
 import { useIsMobile } from '../lib/hooks';
 import { Icon } from '../ui/icons';
@@ -567,7 +567,43 @@ function LineSheet({
   const txs = lineTransactions(ledger, range, section, l.id);
   const total = txs.reduce((s, t) => s + lineAmount(t), 0);
   const isCat = section === 'income' || section === 'expenses';
-  const budgetEditable = !l.id.startsWith('uncat') && (section !== 'bills' || ledger.bills.find((b) => b.id === l.id)?.cadence === 'monthly');
+  const bill = section === 'bills' ? ledger.bills.find((b) => b.id === l.id) : undefined;
+  const budgetEditable = !l.id.startsWith('uncat') && (section !== 'bills' || bill?.cadence === 'monthly');
+
+  /** Delete transactions plus any refunds pointing at them (a refund can't outlive its purchase). */
+  const withRefunds = (ids: Iterable<string>) => {
+    const all = new Set(ids);
+    for (const t of ledger.transactions) if (t.refundOf && all.has(t.refundOf)) all.add(t.id);
+    return [...all].map((id) => del('transactions', id));
+  };
+
+  /** Type the Actual directly: 0 clears, lower trims newest first, higher adds the difference. */
+  const setActual = async (target: Minor) => {
+    const { update, remove, add } = adjustLineActual(txs, target);
+    const ops = [
+      ...withRefunds(remove),
+      ...update.map((u) => put('transactions', { ...ledger.transactions.find((t) => t.id === u.id)!, amount: u.amount, updatedAt: now() })),
+    ];
+    if (add > 0) {
+      const d = today();
+      const accountId = txs.find((t) => t.accountId)?.accountId ?? sortTx(ledger.transactions).find((t) => t.accountId)?.accountId ?? ledger.accounts.find((a) => !a.archived)?.id;
+      const row: Transaction = {
+        id: uid(),
+        type: section === 'income' ? 'income' : 'expense',
+        amount: add,
+        accountId,
+        categoryId: isCat ? (l.id.startsWith('uncat') ? undefined : l.id) : bill?.categoryId,
+        billId: bill?.id,
+        debtId: section === 'debts' ? l.id : undefined,
+        date: d >= range.from && d <= range.to ? d : range.to,
+        description: '',
+        createdAt: now(),
+        updatedAt: now(),
+      };
+      ops.push(put('transactions', row));
+    }
+    if (ops.length) await commit(ops, { undoable: target === 0 ? `${l.name} cleared` : 'Actual updated' });
+  };
   return (
     <Sheet
       open={!!target}
@@ -598,18 +634,21 @@ function LineSheet({
         <div>
           <dt>Actual · {fmtCycle(range)}</dt>
           <dd>
-            <Money value={total} />
+            <InlineMoney value={total} onSave={setActual} label={`${l.name} actual`} />
           </dd>
         </div>
       </dl>
       {txs.length === 0 ? (
-        <p className="plan-note">Nothing recorded this period. Add one below.</p>
+        <p className="plan-note">Nothing recorded this period. Tap Actual to enter an amount, or add one below.</p>
       ) : (
         <>
-          <p className="plan-note">Tap a transaction to edit or delete it. Account balances update automatically.</p>
+          <p className="plan-note">Tap Actual to change it (0 clears it), or tap a transaction to edit it. Account balances update automatically.</p>
           <div className="list">
             {txs.map((t) => (
-              <TxRow key={t.id} t={t} ledger={ledger} />
+              <div key={t.id} className="line-tx">
+                <TxRow t={t} ledger={ledger} />
+                <IconButton icon="trash" label="Delete transaction" size="sm" onClick={() => commit(withRefunds([t.id]), { undoable: 'Transaction deleted' })} />
+              </div>
             ))}
           </div>
         </>
