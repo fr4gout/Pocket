@@ -61,52 +61,87 @@ export function PeriodSwitch({ compact }: { compact?: boolean }) {
   );
 }
 
-function Sidebar({ path }: { path: string }) {
+function Sidebar({ path, compact }: { path: string; compact: boolean }) {
   const settings = useApp((s) => s.settings);
   const vault = useApp((s) => s.vault);
   const indicator = useRef<HTMLSpanElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  // Compact rail: one floating label that glides to whichever icon is hovered/focused.
+  const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
+  const hideTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
-    const el = navRef.current?.querySelector<HTMLElement>('.nav-item.is-active');
-    if (indicator.current) {
+    const place = () => {
+      const el = navRef.current?.querySelector<HTMLElement>('.nav-item.is-active');
+      if (!indicator.current) return;
       if (el) {
         indicator.current.style.opacity = '1';
         indicator.current.style.transform = `translateY(${el.offsetTop}px)`;
         indicator.current.style.height = `${el.offsetHeight}px`;
       } else indicator.current.style.opacity = '0';
-    }
-  }, [path]);
+    };
+    place();
+    // Item heights animate when switching compact/expanded: follow them, then settle.
+    const nav = navRef.current;
+    nav?.addEventListener('transitionend', place);
+    const t = setTimeout(place, 340);
+    return () => {
+      nav?.removeEventListener('transitionend', place);
+      clearTimeout(t);
+    };
+  }, [path, compact]);
+  useEffect(() => setTip(null), [compact, path]);
+
+  const toggle = () => updateSettings({ sidebar: compact ? 'expanded' : 'compact' });
+  useHotkey('mod+b', toggle);
+  // Hover/focus handlers that feed the rail tooltip (no-ops when expanded).
+  // Hiding waits a beat, so moving between icons glides the same label instead of blinking.
+  const show = (label: string, el: HTMLElement) => {
+    clearTimeout(hideTimer.current);
+    const r = el.getBoundingClientRect();
+    setTip({ label, top: r.top + r.height / 2 });
+  };
+  const hide = () => {
+    clearTimeout(hideTimer.current);
+    hideTimer.current = window.setTimeout(() => setTip(null), 90);
+  };
+  const tipFor = (label: string) =>
+    compact
+      ? {
+          onPointerEnter: (e: React.PointerEvent<HTMLElement>) => show(label, e.currentTarget),
+          onFocus: (e: React.FocusEvent<HTMLElement>) => show(label, e.currentTarget),
+          onPointerLeave: hide,
+          onBlur: hide,
+          'aria-label': label,
+        }
+      : {};
+
+  const item = (n: NavItem, sm?: boolean) => (
+    <a key={n.path} href={'#' + n.path} className={cx('nav-item', sm && 'nav-item-sm', isActive(path, n.path) && 'is-active')} aria-current={isActive(path, n.path) ? 'page' : undefined} {...tipFor(n.label)}>
+      <Icon name={n.icon} size={sm ? 16 : 17} />
+      <span className="nav-label">{n.label}</span>
+    </a>
+  );
 
   return (
-    <aside className="sidebar">
+    <aside className={cx('sidebar', compact && 'is-compact')}>
       <div className="sidebar-brand">
         <Lockup size={26} />
       </div>
-      <button className="sidebar-search" onClick={() => setUI({ palette: true })}>
+      <button className="sidebar-search" onClick={() => setUI({ palette: true })} {...tipFor('Search  ·  Ctrl K')}>
         <Icon name="search" size={15} />
-        <span>Search or jump to…</span>
+        <span className="nav-label">Search or jump to…</span>
         <Kbd>Ctrl K</Kbd>
       </button>
-      <nav ref={navRef} className="nav" aria-label="Main">
+      <nav ref={navRef} className="nav" aria-label="Main" onScroll={() => setTip(null)}>
         <span ref={indicator} className="nav-indicator" aria-hidden />
-        {NAV.map((n) => (
-          <a key={n.path} href={'#' + n.path} className={cx('nav-item', isActive(path, n.path) && 'is-active')} aria-current={isActive(path, n.path) ? 'page' : undefined}>
-            <Icon name={n.icon} size={17} />
-            <span>{n.label}</span>
-          </a>
-        ))}
+        {NAV.map((n) => item(n))}
         <div className="nav-sep" />
-        {NAV_SECONDARY.map((n) => (
-          <a key={n.path} href={'#' + n.path} className={cx('nav-item nav-item-sm', isActive(path, n.path) && 'is-active')} aria-current={isActive(path, n.path) ? 'page' : undefined}>
-            <Icon name={n.icon} size={16} />
-            <span>{n.label}</span>
-          </a>
-        ))}
+        {NAV_SECONDARY.map((n) => item(n, true))}
       </nav>
       <div className="sidebar-foot">
-        <button className="btn btn-primary btn-md btn-block" onClick={() => openTxForm()}>
+        <button className="btn btn-primary btn-md btn-block sidebar-new" onClick={() => openTxForm()} {...tipFor('New transaction  ·  N')}>
           <Icon name="plus" size={16} />
-          <span className="btn-label">New transaction</span>
+          <span className="btn-label nav-label">New transaction</span>
           <Kbd>N</Kbd>
         </button>
         <div className="sidebar-tools">
@@ -118,8 +153,17 @@ function Sidebar({ path }: { path: string }) {
           />
           <IconButton icon={settings.hideAmounts ? 'eyeOff' : 'eye'} label={settings.hideAmounts ? 'Show amounts' : 'Hide amounts'} size="sm" onClick={() => updateSettings({ hideAmounts: !settings.hideAmounts })} />
           {vault?.pinProtected && <IconButton icon="lock" label="Lock now" size="sm" onClick={() => lockNow()} />}
+          <IconButton icon="sidebar" label={compact ? 'Expand sidebar (Ctrl B)' : 'Collapse sidebar (Ctrl B)'} size="sm" className="sidebar-toggle" onClick={toggle} />
         </div>
       </div>
+      {compact &&
+        tip &&
+        createPortal(
+          <div className="rail-tip" style={{ top: tip.top }} role="tooltip">
+            {tip.label}
+          </div>,
+          document.body,
+        )}
     </aside>
   );
 }
@@ -192,8 +236,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const top = '/' + (path.split('/')[1] ?? '');
 
   return (
-    <div className={cx('shell', mobile ? 'shell-mobile' : 'shell-desktop')}>
-      {!mobile && <Sidebar path={path} />}
+    <div className={cx('shell', mobile ? 'shell-mobile' : 'shell-desktop', !mobile && settings.sidebar === 'compact' && 'is-compact')}>
+      {!mobile && <Sidebar path={path} compact={settings.sidebar === 'compact'} />}
       {mobile && <MobileTop path={path} />}
       <main className="content ambient" id="main">
         <div key={top} className="page-enter">

@@ -22,6 +22,7 @@ const P: Record<string, string> = {
   chevronDown: 'M6 9l6 6 6-6',
   chevronRight: 'M9 6l6 6-6 6',
   chevronLeft: 'M15 6l-6 6 6 6',
+  sidebar: 'M4 5h16v14H4zM9.5 5v14',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',

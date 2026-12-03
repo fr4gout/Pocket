@@ -57,6 +57,9 @@ export function Settings() {
           <li><span>Save form</span><kbd className="kbd">Ctrl Enter</kbd></li>
           <li><span>Hide amounts</span><kbd className="kbd">Ctrl ⇧ H</kbd></li>
           <li><span>Lock</span><kbd className="kbd">Ctrl L</kbd></li>
+          <li><span>Compact / full sidebar</span><kbd className="kbd">Ctrl B</kbd></li>
+          <li><span>Full screen</span><kbd className="kbd">F11</kbd></li>
+          <li><span>Back</span><kbd className="kbd">Alt ←</kbd></li>
           {NAV.map((n) => (
             <li key={n.path}><span>{n.label}</span><kbd className="kbd">Ctrl {n.key}</kbd></li>
           ))}

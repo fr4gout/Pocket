@@ -4026,3 +4026,197 @@
 [data-touch='true'] .select-opt {
   min-height: 44px; /* finger-sized rows on phones */
 }
+
+/* ═══════════════════ Desktop sidebar: expanded ↔ compact rail ═══════════════════
+   Icons keep the same x position in both modes (34–36px from the edge); only the width
+   glides and labels fade, so the switch reads as one continuous motion. */
+.shell-desktop {
+  transition: grid-template-columns 360ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.shell-desktop.is-compact {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+.sidebar {
+  overflow: hidden;
+  min-width: 0;
+}
+.sidebar .nav {
+  overflow-x: hidden;
+}
+/* Icons never shrink (labels may); every icon's centre sits on x = 36px, the rail's middle. */
+.sidebar svg,
+.sidebar .lockup > :first-child {
+  flex-shrink: 0;
+}
+.sidebar .nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar .nav-item {
+  padding: 0 0 0 15.5px; /* 12 + 15.5 + 17/2 = 36 */
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sidebar .nav-item-sm {
+  padding-left: 16px; /* 12 + 16 + 16/2 = 36 */
+}
+.sidebar .nav-label,
+.sidebar .kbd,
+.sidebar-brand .lockup > :not(:first-child) {
+  transition: opacity 220ms var(--ease-out), transform 320ms var(--ease-out);
+}
+.sidebar.is-compact .nav-label,
+.sidebar.is-compact .kbd,
+.sidebar.is-compact .sidebar-brand .lockup > :not(:first-child) {
+  opacity: 0;
+  transform: translate3d(-6px, 0, 0);
+  pointer-events: none;
+}
+.sidebar-brand {
+  padding: 4px 0 18px 11px; /* 12 + 11 + 26/2 = 36 */
+  white-space: nowrap;
+}
+.sidebar-search {
+  padding-left: 12.5px; /* 14 + 12.5 + 15/2 = 34 → nudged by the 1px border each side */
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sidebar.is-compact .sidebar-search {
+  border-color: transparent;
+  background: transparent;
+}
+.sidebar.is-compact .sidebar-search:hover {
+  background: var(--fill-hover);
+}
+.sidebar-new {
+  justify-content: flex-start;
+  padding-left: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.sidebar.is-compact .nav-sep {
+  margin: 10px 8px;
+}
+.nav-indicator {
+  transition: transform 420ms cubic-bezier(0.3, 1.25, 0.5, 1), height 300ms var(--ease-out), opacity 160ms;
+}
+.nav-item svg {
+  transition: color var(--t-hover), transform 260ms var(--ease-spring);
+}
+.nav-item:active svg {
+  transform: scale(0.88);
+}
+.sidebar-tools {
+  transition: gap 300ms;
+}
+.sidebar.is-compact .sidebar-tools {
+  flex-direction: column;
+  align-items: center;
+}
+.sidebar-toggle svg {
+  transition: transform 360ms var(--ease-out);
+}
+.sidebar.is-compact .sidebar-toggle svg {
+  transform: scaleX(-1);
+}
+/* Rail tooltip: one label that glides between icons */
+.rail-tip {
+  position: fixed;
+  z-index: 150;
+  left: 80px;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: var(--glass-solid);
+  border: 1px solid var(--border);
+  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 560;
+  white-space: pre;
+  pointer-events: none;
+  transition: top 180ms var(--ease-out);
+  animation: tip-in 160ms var(--ease-out);
+}
+.rail-tip::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: inherit;
+  border-left: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transform: translateY(-50%) rotate(45deg);
+}
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-4px, -50%, 0);
+  }
+}
+
+/* Large and full-screen desktops: content uses the width, with roomier gutters */
+@media (min-width: 1600px) {
+  .page {
+    padding-left: var(--s-12, 48px);
+    padding-right: var(--s-12, 48px);
+  }
+}
+
+/* Sidebar never shows a scrollbar (still scrolls on short windows) */
+.sidebar .nav {
+  scrollbar-width: none;
+}
+.sidebar .nav::-webkit-scrollbar {
+  display: none;
+}
+/* Compact rail: larger icons, still centred on x = 36px (12 + padding + size/2) */
+.sidebar .nav-item svg,
+.sidebar-search svg,
+.sidebar-new svg {
+  transition: width 300ms var(--ease-out), height 300ms var(--ease-out), color var(--t-hover), transform 260ms var(--ease-spring);
+}
+.sidebar .nav-item,
+.sidebar-search,
+.sidebar-new {
+  transition: padding 300ms var(--ease-out), background-color var(--t-hover), border-color var(--t-hover), color var(--t-hover);
+}
+.sidebar.is-compact .nav-item {
+  height: 42px;
+  padding-left: 14px;
+}
+.sidebar.is-compact .nav-item svg {
+  width: 20px;
+  height: 20px;
+}
+.sidebar.is-compact .nav-item-sm {
+  height: 38px;
+  padding-left: 14.5px;
+}
+.sidebar.is-compact .nav-item-sm svg {
+  width: 19px;
+  height: 19px;
+}
+.sidebar.is-compact .sidebar-search {
+  height: 40px;
+  padding-left: 12px;
+}
+.sidebar.is-compact .sidebar-search svg {
+  width: 18px;
+  height: 18px;
+}
+.sidebar.is-compact .sidebar-new {
+  height: 44px;
+  padding-left: 14px;
+}
+.sidebar.is-compact .sidebar-new svg {
+  width: 20px;
+  height: 20px;
+}
+.sidebar.is-compact .sidebar-tools svg {
+  width: 18px;
+  height: 18px;
+}

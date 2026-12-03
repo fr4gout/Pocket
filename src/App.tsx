@@ -145,6 +145,7 @@ export function App() {
   useAutoLock();
   useKeyboardInset();
   useBackNavigation();
+  useFullscreenKey();
   // One quiet update check per launch, once unlocked; offline or rate-limited just means no toast.
   const ready = phase === 'ready';
   useEffect(() => {
@@ -282,5 +283,22 @@ function useBackNavigation() {
       window.removeEventListener('keydown', onKey);
       void listener?.unregister();
     };
+  }, []);
+}
+
+/** F11 toggles true full screen in the desktop app (WebView2 doesn't do it by itself). */
+function useFullscreenKey() {
+  useEffect(() => {
+    if (!isTauri() || /Android/i.test(navigator.userAgent)) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'F11') return;
+      e.preventDefault();
+      void import('@tauri-apps/api/window').then(async ({ getCurrentWindow }) => {
+        const w = getCurrentWindow();
+        await w.setFullscreen(!(await w.isFullscreen()));
+      });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 }

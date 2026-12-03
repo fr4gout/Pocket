@@ -23,6 +23,8 @@ export interface Settings {
   /** Minutes in background before the app locks; 0 = immediately. */
   lockAfter: number;
   hideAmounts: boolean;
+  /** Desktop sidebar: full labels or a compact icon rail. */
+  sidebar?: 'expanded' | 'compact';
   onboarded: boolean;
   lastBackupAt?: string;
   /** Account id → ISO timestamp of the last balance check. */

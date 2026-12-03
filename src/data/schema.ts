@@ -67,6 +67,7 @@ export const SettingsZ = z
     biometric: z.boolean(),
     lockAfter: z.number().int().min(0).max(60),
     hideAmounts: z.boolean(),
+    sidebar: z.enum(['expanded', 'compact']).optional(),
     onboarded: z.boolean(),
     lastBackupAt: z.string().optional(),
     checkedAt: z.record(z.string().max(64), z.string().max(40)).optional(),

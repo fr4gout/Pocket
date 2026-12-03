@@ -59,7 +59,8 @@
 
   /* Layout */
   --sidebar-w: 248px;
-  --content-max: 1180px;
+  /* Fills large / full-screen displays instead of floating in the middle. */
+  --content-max: 1640px;
   --tabbar-h: 64px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
