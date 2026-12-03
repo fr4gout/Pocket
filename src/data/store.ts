@@ -10,6 +10,7 @@ export interface Toast {
   id: number;
   message: string;
   action?: { label: string; run: () => void };
+  tone?: 'ok' | 'error';
 }
 
 export interface AppState {
@@ -58,10 +59,10 @@ export const now = () => new Date().toISOString();
 
 /* ── Toasts ── */
 let toastSeq = 0;
-export function toast(message: string, action?: Toast['action']) {
+export function toast(message: string, action?: Toast['action'], tone?: Toast['tone']) {
   const id = ++toastSeq;
-  set({ toasts: [...state.toasts, { id, message, action }].slice(-3) });
-  setTimeout(() => dismissToast(id), action ? 6000 : 3200);
+  set({ toasts: [...state.toasts, { id, message, action, tone }].slice(-3) });
+  setTimeout(() => dismissToast(id), action ? 6000 : tone ? 4500 : 3200);
 }
 export function dismissToast(id: number) {
   set({ toasts: state.toasts.filter((t) => t.id !== id) });

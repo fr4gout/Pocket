@@ -23,8 +23,8 @@ import { useIsMobile } from '../lib/hooks';
 import { systemCategory } from './Check';
 import { Icon } from '../ui/icons';
 import { categoryColor } from '../ui/colors';
-import { Sheet } from '../ui/overlay';
-import { Button, Field, Glyph, MoneyInput, NativeSelect, Segmented, TextInput, cx, withCur } from '../ui/primitives';
+import { Sheet, NativeSelect } from '../ui/overlay';
+import { Button, Field, Glyph, MoneyInput, Segmented, TextInput, cx, withCur } from '../ui/primitives';
 import { ACCOUNT_ICON } from '../ui/icons';
 import { ACCOUNT_COLOR } from '../ui/colors';
 

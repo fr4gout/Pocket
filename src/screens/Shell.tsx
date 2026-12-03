@@ -6,6 +6,7 @@ import { getUI, openTxForm, setUI, showTx, usePeriod, useUI } from '../data/ui';
 import { navigate, useFocusTrap, useHotkey, useIsMobile, usePresence, useRoute } from '../lib/hooks';
 import { Lockup, Symbol } from '../ui/brand';
 import { Icon, type IconName } from '../ui/icons';
+import { goBack } from '../lib/back';
 import { IconButton, Kbd, cx, withCur } from '../ui/primitives';
 import { txTitle } from './Transactions';
 
@@ -157,12 +158,14 @@ function TabBar({ path }: { path: string }) {
   );
 }
 
-function MobileTop() {
+function MobileTop({ path }: { path: string }) {
   const settings = useApp((s) => s.settings);
+  // Sub-pages get a back arrow where the logo sits; tab roots keep the logo.
+  const sub = !['/overview', '/transactions', '/insights', '/more'].includes(path);
   return (
     <header className="mtop mat-subtle">
       <span className="mtop-brand">
-        <Symbol size={24} />
+        {sub ? <IconButton icon="chevronLeft" label="Back" onClick={() => goBack(path, true)} /> : <Symbol size={24} />}
       </span>
       <PeriodSwitch compact />
       <IconButton icon={settings.hideAmounts ? 'eyeOff' : 'eye'} label={settings.hideAmounts ? 'Show amounts' : 'Hide amounts'} onClick={() => updateSettings({ hideAmounts: !settings.hideAmounts })} />
@@ -191,7 +194,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <div className={cx('shell', mobile ? 'shell-mobile' : 'shell-desktop')}>
       {!mobile && <Sidebar path={path} />}
-      {mobile && <MobileTop />}
+      {mobile && <MobileTop path={path} />}
       <main className="content ambient" id="main">
         <div key={top} className="page-enter">
           {children}

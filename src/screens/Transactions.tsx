@@ -15,8 +15,8 @@ import { commit, del, now, put, useApp } from '../data/store';
 import { editTx, openTxForm, showTx, usePeriod, useUI, setUI } from '../data/ui';
 import { useIsMobile } from '../lib/hooks';
 import { Icon } from '../ui/icons';
-import { Menu, Sheet, useConfirm, useMenu } from '../ui/overlay';
-import { Button, Empty, Glyph, Money, withCur, NativeSelect, PageHeader, Segmented, TextInput, TxAmount, cx } from '../ui/primitives';
+import { Menu, Sheet, useConfirm, useMenu, NativeSelect } from '../ui/overlay';
+import { Button, Empty, Glyph, Money, withCur, PageHeader, Segmented, TextInput, TxAmount, cx } from '../ui/primitives';
 import { PeriodSwitch } from './Shell';
 import { categoryColor } from '../ui/colors';
 

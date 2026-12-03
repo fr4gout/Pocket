@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { appVersion, checkForUpdate, type AppUpdate } from '../lib/update';
 import { refreshVault, repo, toast, updateSettings, useApp, wipeEverything, lockNow } from '../data/store';
 import { Icon } from '../ui/icons';
-import { Sheet, useConfirm } from '../ui/overlay';
-import { Badge, Button, Card, Field, NativeSelect, PageHeader, SectionHead, Segmented, Switch, TextInput } from '../ui/primitives';
+import { Sheet, useConfirm, NativeSelect } from '../ui/overlay';
+import { Badge, Button, Card, Field, PageHeader, SectionHead, Segmented, Switch, TextInput } from '../ui/primitives';
 import { NAV, NAV_SECONDARY } from './Shell';
 
 export function Settings() {

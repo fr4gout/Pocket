@@ -37,6 +37,8 @@ keyring = { version = "3", features = ["windows-native"] }
 tauri-plugin-biometric = "2"
 # Android updates: open the new APK from GitHub Releases.
 tauri-plugin-opener = "2"
+# Android save dialog returns content:// URIs; plugin-fs can write to them (std::fs can't).
+tauri-plugin-fs = "2"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 # Desktop updates: signed in-place install from GitHub Releases, then restart.

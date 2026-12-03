@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { boot, getState, lockNow, toast, useApp } from './data/store';
 import { checkForUpdate } from './lib/update';
+import { goBack } from './lib/back';
+import { isTauri } from './data/tauriRepo';
 import { useMedia, useRoute } from './lib/hooks';
 import { Symbol } from './ui/brand';
 import { ConfirmProvider, Toasts } from './ui/overlay';
@@ -40,7 +42,8 @@ function useAppearance() {
     root.dataset.motion = settings.motion === 'reduced' ? 'reduced' : 'system';
     root.dataset.palette = settings.palette ?? 'mono';
     // Touch devices (phones, tablets, emulators): native-feeling scrolling without scrollbars.
-    root.dataset.touch = navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches ? 'true' : 'false';
+    // Primary pointer only: a touchscreen laptop with a mouse keeps its scrollbars.
+    root.dataset.touch = window.matchMedia('(pointer: coarse)').matches ? 'true' : 'false';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#FAFAFA' : '#050505');
   }, [settings.theme, settings.effects, settings.motion, settings.palette, prefersLight, phase]);
 }
@@ -141,6 +144,7 @@ export function App() {
   useAppearance();
   useAutoLock();
   useKeyboardInset();
+  useBackNavigation();
   // One quiet update check per launch, once unlocked; offline or rate-limited just means no toast.
   const ready = phase === 'ready';
   useEffect(() => {
@@ -234,4 +238,49 @@ function UnlockReveal({ phase }: { phase: string }) {
       </div>
     </div>
   );
+}
+
+/** Back on every platform: Android back button/gesture, mouse back button, Alt+←. */
+function useBackNavigation() {
+  useEffect(() => {
+    const back = () => {
+      const path = location.hash.replace(/^#/, '') || '/overview';
+      const ready = getState().phase === 'ready';
+      return ready ? goBack(path, matchMedia('(max-width: 760px)').matches) : false;
+    };
+    const onMouse = (e: MouseEvent) => {
+      if (e.button !== 3) return; // mouse "back" side button
+      e.preventDefault();
+      back();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        back();
+      }
+    };
+    window.addEventListener('mouseup', onMouse);
+    window.addEventListener('keydown', onKey);
+
+    // Android: take over the system back so it never silently closes the app.
+    let listener: { unregister: () => Promise<void> } | undefined;
+    let armedAt = 0;
+    if (isTauri() && /Android/i.test(navigator.userAgent)) {
+      void import('@tauri-apps/api/app').then(async ({ onBackButtonPress, exit }) => {
+        listener = await onBackButtonPress(() => {
+          if (back()) return;
+          if (Date.now() - armedAt < 2000) void exit(0);
+          else {
+            armedAt = Date.now();
+            toast('Press back again to close POCKET');
+          }
+        });
+      });
+    }
+    return () => {
+      window.removeEventListener('mouseup', onMouse);
+      window.removeEventListener('keydown', onKey);
+      void listener?.unregister();
+    };
+  }, []);
 }

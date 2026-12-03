@@ -6,8 +6,8 @@ import { SnapshotZ } from '../data/schema';
 import { commit, now, put, repo, replaceAll, snapshot, toast, uid, updateSettings, useApp } from '../data/store';
 import { Symbol } from '../ui/brand';
 import { Icon } from '../ui/icons';
-import { useConfirm } from '../ui/overlay';
-import { Badge, Button, Card, Field, NativeSelect, PageHeader, SectionHead, Segmented, TextInput, cx, withCur } from '../ui/primitives';
+import { useConfirm, NativeSelect } from '../ui/overlay';
+import { Badge, Button, Card, Field, PageHeader, SectionHead, Segmented, TextInput, cx, withCur } from '../ui/primitives';
 
 /* ════════════ CSV import & export ════════════ */
 
@@ -24,8 +24,12 @@ export function CsvScreen() {
   const exportCsv = async () => {
     const xs = sortTx(ledger.transactions).filter((t) => scope === 'all' || t.date.startsWith(today().slice(0, 4)));
     const bytes = new TextEncoder().encode(toCsv(xs, ledger));
-    const ok = await repo.saveFile(`pocket-transactions-${today()}.csv`, bytes, 'text/csv');
-    if (ok) toast(`Exported ${xs.length} transactions`);
+    const name = `pocket-transactions-${today()}.csv`;
+    try {
+      if (await repo.saveFile(name, bytes, 'text/csv')) toast(`Exported ${xs.length} transactions to ${name}`, undefined, 'ok');
+    } catch (e) {
+      toast(`Couldn't save the export: ${(e as Error)?.message ?? e}`, undefined, 'error');
+    }
   };
 
   const onFile = async (f: File) => {
@@ -199,13 +203,17 @@ export function BackupScreen() {
     try {
       const snap = snapshot();
       const bytes = await encryptBackup(JSON.stringify(snap), pass);
-      const ok = await repo.saveFile(`pocket-backup-${today()}.pocket`, bytes, 'application/octet-stream');
-      if (ok) {
+      const name = `pocket-backup-${today()}.pocket`;
+      if (await repo.saveFile(name, bytes, 'application/octet-stream')) {
         await updateSettings({ lastBackupAt: new Date().toISOString() });
-        toast('Encrypted backup saved');
+        toast(`Backup saved: ${name}`, undefined, 'ok');
         setPass('');
         setPass2('');
+      } else {
+        toast('Backup cancelled. Nothing was saved.');
       }
+    } catch (e) {
+      toast(`Couldn't save the backup: ${(e as Error)?.message ?? e}`, undefined, 'error');
     } finally {
       setBusy(false);
     }
@@ -229,7 +237,7 @@ export function BackupScreen() {
       if (!ok) return;
       const snap: Snapshot = { version: 1, ledger: data.ledger as any, settings: { ...defaultSettings, ...settings, ...data.settings, onboarded: true, lockEnabled: settings.lockEnabled, biometric: settings.biometric } };
       await replaceAll(snap);
-      toast('Backup restored');
+      toast('Backup restored', undefined, 'ok');
       setRestoreFile(null);
       setRestorePass('');
     } catch (e) {

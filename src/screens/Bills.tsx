@@ -19,8 +19,8 @@ import { commit, del, now, put, uid, useApp } from '../data/store';
 import { openTxForm } from '../data/ui';
 import { Icon } from '../ui/icons';
 import { categoryColor } from '../ui/colors';
-import { Menu, Sheet, useConfirm, useMenu } from '../ui/overlay';
-import { Badge, Button, Card, Empty, Field, Glyph, IconButton, Money, MoneyInput, NativeSelect, PageHeader, Progress, SectionHead, Segmented, Switch, TextInput, cx } from '../ui/primitives';
+import { Menu, Sheet, useConfirm, useMenu, NativeSelect } from '../ui/overlay';
+import { Badge, Button, Card, Empty, Field, Glyph, IconButton, Money, MoneyInput, PageHeader, Progress, SectionHead, Segmented, Switch, TextInput, cx } from '../ui/primitives';
 
 export function Bills() {
   const ledger = useApp((s) => s.ledger);

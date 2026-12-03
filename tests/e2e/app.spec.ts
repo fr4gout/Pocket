@@ -46,7 +46,8 @@ test('monthly plan budget can be edited inline', async ({ page }) => {
   await onboard(page);
   await page.goto('/#/plan');
   await page.locator('[aria-label="Expenses"]').getByRole('button', { name: /Add expense line/ }).click();
-  await page.getByLabel('Category').selectOption({ label: 'Market' });
+  await page.getByLabel('Category').click();
+  await page.getByRole('option', { name: 'Market' }).click();
   await page.getByLabel('Monthly budget').fill('7000');
   await page.getByRole('button', { name: 'Add to plan' }).click();
   await expect(page.locator('[aria-label="Expenses"] tfoot')).toContainText('7,000');

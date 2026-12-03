@@ -3904,3 +3904,125 @@
   flex-shrink: 0;
   color: var(--text-3);
 }
+
+/* Toast tones: success / error get a small status badge */
+.toast > .toast-icon {
+  flex: 0 0 22px;
+}
+.toast-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: -6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  animation: pop 320ms var(--ease-spring);
+}
+.toast.is-ok .toast-icon {
+  background: color-mix(in srgb, var(--pos) 20%, transparent);
+  color: var(--pos);
+}
+.toast.is-error .toast-icon {
+  background: color-mix(in srgb, var(--neg) 20%, transparent);
+  color: var(--neg);
+}
+.toast.is-error {
+  border-color: color-mix(in srgb, var(--neg) 35%, transparent);
+}
+
+/* ═══════════════════ Themed dropdown ═══════════════════ */
+.select-trigger {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.select-value {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.select-trigger.is-placeholder .select-value {
+  color: var(--text-3);
+}
+.select-chevron {
+  transition: transform 220ms var(--ease-out), color 160ms;
+}
+.select.is-open .select-chevron {
+  transform: rotate(180deg);
+  color: var(--text);
+}
+.select.is-open .input {
+  border-color: var(--border-strong);
+}
+.select-pop {
+  position: fixed;
+  z-index: 160;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  /* nearly solid so the page behind never competes with the options */
+  background: color-mix(in srgb, var(--glass-solid) 97%, transparent) !important;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 18px 44px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  opacity: 0;
+  transform: scale(0.97) translate3d(0, -4px, 0);
+  transition: opacity 160ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.select-pop.is-open {
+  opacity: 1;
+  transform: none;
+}
+.select-pop.is-exit {
+  transition-duration: 110ms;
+}
+.select-pop::-webkit-scrollbar {
+  width: 8px;
+}
+.select-group {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.select-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 14px;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background-color 100ms, color 100ms;
+}
+.select-opt > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.select-opt.is-active {
+  background: var(--fill-selected);
+  color: var(--text);
+}
+.select-opt.is-selected {
+  color: var(--text);
+  font-weight: 600;
+}
+.select-opt svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+[data-touch='true'] .select-opt {
+  min-height: 44px; /* finger-sized rows on phones */
+}

@@ -28,8 +28,8 @@ import { commit, now, put, uid, updateSettings, useApp } from '../data/store';
 import { navigate } from '../lib/hooks';
 import { ACCOUNT_ICON } from '../ui/icons';
 import { ACCOUNT_COLOR } from '../ui/colors';
-import { Sheet } from '../ui/overlay';
-import { Badge, Button, Card, Empty, Field, Glyph, Money, MoneyInput, NativeSelect, PageHeader, Segmented, TextInput, cx, useHidden } from '../ui/primitives';
+import { Sheet, NativeSelect } from '../ui/overlay';
+import { Badge, Button, Card, Empty, Field, Glyph, Money, MoneyInput, PageHeader, Segmented, TextInput, cx, useHidden } from '../ui/primitives';
 
 /** Days after which an account counts as "needs a check". */
 export const CHECK_EVERY = 7;

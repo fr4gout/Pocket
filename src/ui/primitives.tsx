@@ -64,7 +64,7 @@ export const IconButton = forwardRef<HTMLButtonElement, { icon: IconName; label:
 
 /** Links a Field's <label> to the control inside it without manual ids. */
 const FieldCtx = createContext<{ id: string; describedBy?: string } | null>(null);
-const useFieldCtx = () => useContext(FieldCtx);
+export const useFieldCtx = () => useContext(FieldCtx);
 
 export function Field({ label, error, hint, children, htmlFor, optional }: { label: string; error?: string; hint?: ReactNode; children: ReactNode; htmlFor?: string; optional?: boolean }) {
   const auto = 'f' + useId().replace(/:/g, '');
@@ -179,40 +179,6 @@ export function MoneyInput({
   );
 }
 const trimZeros = (s: string) => s.replace(/\.00$/, '');
-
-export function NativeSelect({ value, onChange, options, id, invalid, placeholder }: { value: string; onChange: (v: string) => void; options: { value: string; label: string; group?: string }[]; id?: string; invalid?: boolean; placeholder?: string }) {
- const f = useFieldCtx();
-  const groups = [...new Set(options.map((o) => o.group ?? ''))];
-  return (
-    <div className={cx('input-wrap select', invalid && 'is-invalid')}>
-      <select id={id ?? f?.id} aria-describedby={f?.describedBy} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-        {placeholder && (
-          <option value="" disabled>
-            {placeholder}
-          </option>
-        )}
-        {groups.map((g) =>
-          g ? (
-            <optgroup key={g} label={g}>
-              {options.filter((o) => o.group === g).map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </optgroup>
-          ) : (
-            options.filter((o) => !o.group).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))
-          ),
-        )}
-      </select>
-      <Icon name="chevronDown" size={15} className="select-chevron" />
-    </div>
-  );
-}
 
 /* ── Segmented control with sliding indicator ── */
 

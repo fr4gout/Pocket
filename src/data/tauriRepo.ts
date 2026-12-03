@@ -74,7 +74,13 @@ export class TauriRepo implements Repo {
       options: { defaultPath: name, filters: [{ name: mime, extensions: [ext] }] },
     });
     if (!path) return false;
-    await invoke('write_file', { path, bytes: Array.from(bytes) });
+    if (/Android/i.test(navigator.userAgent)) {
+      // Android hands back a content:// URI from the system file picker.
+      const { writeFile } = await import('@tauri-apps/plugin-fs');
+      await writeFile(path, bytes);
+    } else {
+      await invoke('write_file', { path, bytes: Array.from(bytes) });
+    }
     return true;
   }
 }
