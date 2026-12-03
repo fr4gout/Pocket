@@ -31,13 +31,13 @@ test('add an expense and see the balance update', async ({ page }) => {
 });
 
 test('PIN lock protects data and survives reload', async ({ page }) => {
-  await onboard(page, '1234');
+  await onboard(page, '123456');
   await page.reload();
   await expect(page.locator('.lock')).toBeVisible();
-  await page.locator('.pin-input').fill('0000');
+  await page.locator('.pin-input').fill('000000');
   await page.keyboard.press('Enter');
   await expect(page.locator('.lock-err')).toContainText('Incorrect');
-  await page.locator('.pin-input').fill('1234');
+  await page.locator('.pin-input').fill('123456');
   await page.keyboard.press('Enter');
   await expect(page.locator('.shell')).toBeVisible({ timeout: 15_000 });
 });

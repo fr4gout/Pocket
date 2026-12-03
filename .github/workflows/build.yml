@@ -1,7 +1,8 @@
 name: Build & Release
 
 # Builds the Windows installers (.exe + .msi) and the Android APK on GitHub's machines.
-# Releasing: bump "version" in src-tauri/tauri.conf.json (and package.json) and push to main.
+# Releasing: `npm run release` (bumps the patch version in package.json, the single source of
+# truth, commits and pushes to main).
 # If no release exists for that version yet, this workflow tags it vX.Y.Z and publishes
 # a GitHub Release with the installers and APK. Pushing a v* tag also releases.
 on:
@@ -30,7 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          V=$(node -p "require('./package.json').version")
           echo "version=$V" >> $GITHUB_OUTPUT
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "release=true" >> $GITHUB_OUTPUT
@@ -67,14 +68,26 @@ jobs:
       - name: Rust tests (database, encryption, foreign keys)
         working-directory: src-tauri
         run: cargo test --release
-      - name: Build installers
-        run: npx tauri build
+      - name: Build installers (+ signed in-app update files when the key secret is set)
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            npx tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}'
+          else
+            echo "::warning::No TAURI_SIGNING_PRIVATE_KEY secret — Windows in-app updates won't be published for this build."
+            npx tauri build
+          fi
       - name: Collect
         shell: pwsh
         run: |
-          $v = (Get-Content src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          $v = (Get-Content package.json | ConvertFrom-Json).version
           New-Item -ItemType Directory -Force out | Out-Null
-          Copy-Item (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName "out/POCKET_${v}_windows_x64-setup.exe"
+          $exe = (Get-ChildItem src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName
+          Copy-Item $exe "out/POCKET_${v}_windows_x64-setup.exe"
+          if (Test-Path "$exe.sig") { Copy-Item "$exe.sig" "out/POCKET_${v}_windows_x64-setup.exe.sig" }
           Copy-Item (Get-ChildItem src-tauri/target/release/bundle/msi/*.msi | Select-Object -First 1).FullName "out/POCKET_${v}_windows_x64.msi"
           Get-ChildItem out
       - uses: actions/upload-artifact@v4
@@ -156,7 +169,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -e
-          V=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          V=$(node -p "require('./package.json').version")
           UNSIGNED=$(find src-tauri/gen/android/app/build/outputs/apk -name '*universal*release*unsigned*.apk' | head -1)
           [ -n "$UNSIGNED" ] || UNSIGNED=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
           echo "Unsigned APK: $UNSIGNED"
@@ -216,6 +229,18 @@ jobs:
         with: { name: windows, path: dist }
       - uses: actions/download-artifact@v4
         with: { name: android, path: dist }
+      - name: In-app update manifest (latest.json) for Windows
+        run: |
+          V=${{ needs.version.outputs.version }}
+          SIG="dist/POCKET_${V}_windows_x64-setup.exe.sig"
+          if [ -f "$SIG" ]; then
+            URL="https://github.com/$GITHUB_REPOSITORY/releases/download/v$V/POCKET_${V}_windows_x64-setup.exe"
+            jq -n --arg v "$V" --arg sig "$(cat "$SIG")" --arg url "$URL" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)"               '{version: $v, notes: "See the release page for what changed.", pub_date: $date,
+                platforms: {"windows-x86_64": {signature: $sig, url: $url}, "windows-x86_64-nsis": {signature: $sig, url: $url}}}' > dist/latest.json
+            cat dist/latest.json
+          else
+            echo "::warning::No updater signature — this release won't be offered as an in-app update on Windows."
+          fi
       - run: ls -la dist && (cd dist && sha256sum * > SHA256SUMS.txt)
       - name: Remove a stale draft for this version (from an interrupted publish)
         env:

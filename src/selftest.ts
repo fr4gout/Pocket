@@ -39,7 +39,7 @@ export async function runStorageSelftest(repo: Repo): Promise<boolean> {
     await log('START');
     const st0 = await repo.status();
     if (st0.exists) await repo.wipe();
-    await repo.create('1234');
+    await repo.create('123456');
     const ledger = sampleLedger();
     const snap: Snapshot = { version: 1, ledger, settings: { ...defaultSettings, name: 'CI', onboarded: true, lockEnabled: true } };
     await repo.replaceAll(snap);
@@ -74,17 +74,17 @@ export async function runStorageSelftest(repo: Repo): Promise<boolean> {
     // PIN lock
     await repo.lock();
     check((await repo.status()).locked, 'locked after lock()');
-    check((await repo.unlock('0000')) === false, 'wrong PIN rejected');
-    check((await repo.unlock('1234')) === true, 'correct PIN unlocks');
+    check((await repo.unlock('000000')) === false, 'wrong PIN rejected');
+    check((await repo.unlock('123456')) === true, 'correct PIN unlocks');
     back = await repo.load();
     check(back.ledger.transactions.length === ledger.transactions.length, 'data intact after unlock');
     await log('OK PIN lock/unlock');
 
     // Change PIN, then remove it
-    check(await repo.setPin('1234', '5678'), 'change PIN');
+    check(await repo.setPin('123456', '567890'), 'change PIN');
     await repo.lock();
-    check(await repo.unlock('5678'), 'new PIN unlocks');
-    check(await repo.setPin('5678', null), 'remove PIN');
+    check(await repo.unlock('567890'), 'new PIN unlocks');
+    check(await repo.setPin('567890', null), 'remove PIN');
     await repo.lock();
     check(await repo.unlock(null), 'device key unlocks without PIN');
     await log('OK change/remove PIN');

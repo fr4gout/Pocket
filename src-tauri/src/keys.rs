@@ -35,6 +35,10 @@ pub struct KeyFile {
     /// nonce(12) || ciphertext — the wrapped DB key, PIN mode only.
     pub wrapped: Option<String>,
     pub biometric: bool,
+    /// The PIN is exactly 6 digits, so the lock screen can unlock on the 6th digit.
+    /// Missing in vaults made before 6-digit PINs (those may be 4–8 digits).
+    #[serde(default)]
+    pub pin6: bool,
 }
 
 pub fn key_file(dir: &Path) -> PathBuf {
@@ -214,6 +218,7 @@ mod tests {
             salt: Some(salt),
             wrapped: Some(wrapped),
             biometric: false,
+            pin6: false,
         };
         let back = unwrap_with_pin(&kf, "2468")
             .unwrap()

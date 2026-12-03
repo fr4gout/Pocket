@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { appVersion, checkForUpdate, type AppUpdate } from '../lib/update';
 import { refreshVault, repo, toast, updateSettings, useApp, wipeEverything, lockNow } from '../data/store';
 import { Icon } from '../ui/icons';
 import { Sheet, useConfirm } from '../ui/overlay';
@@ -61,8 +62,61 @@ export function Settings() {
           ))}
         </ul>
       </Card>
-      <p className="about">POCKET 1.0 · works offline · your data stays on this device</p>
+      <UpdatesCard />
+      <p className="about">POCKET · works offline · your data stays on this device</p>
     </div>
+  );
+}
+
+function UpdatesCard() {
+  const [version, setVersion] = useState('');
+  const [status, setStatus] = useState<'idle' | 'checking' | 'latest' | 'error' | 'installing'>('idle');
+  const [update, setUpdate] = useState<AppUpdate | null>(null);
+  useEffect(() => void appVersion().then(setVersion), []);
+  const check = async () => {
+    setStatus('checking');
+    try {
+      const u = await checkForUpdate();
+      setUpdate(u);
+      setStatus(u ? 'idle' : 'latest');
+    } catch {
+      setStatus('error');
+    }
+  };
+  const install = async () => {
+    if (!update) return;
+    setStatus('installing');
+    try {
+      await update.install();
+      setStatus('idle');
+    } catch {
+      setStatus('error');
+    }
+  };
+  const sub = update
+    ? `Version ${update.version} is ready. Your data stays on this device and is kept across updates.`
+    : status === 'latest'
+      ? "You're on the latest version"
+      : status === 'error'
+        ? "Couldn't reach GitHub. Check your connection and try again."
+        : 'Updates come from GitHub Releases';
+  return (
+    <Card>
+      <SectionHead title="App updates" />
+      <div className="setting-list">
+        <Row title={`POCKET ${version}`} sub={sub}>
+          {update ? (
+            <Button variant="primary" icon="download" onClick={install} disabled={status === 'installing'}>
+              {status === 'installing' ? 'Updating…' : 'Update now'}
+            </Button>
+          ) : (
+            <Button variant="secondary" onClick={check} disabled={status === 'checking'}>
+              {status === 'checking' ? 'Checking…' : 'Check for updates'}
+            </Button>
+          )}
+        </Row>
+      </div>
+    </Card>
   );
 }
 
@@ -154,13 +208,19 @@ export function Security() {
             <div className="setting-row">
               <span className="setting-text">
                 <strong>Fingerprint unlock</strong>
-                <small>Unlock with Android biometrics. Your PIN still works and is required after a restart of the device keystore.</small>
+                <small>Unlock with your fingerprint. Your PIN always works too.</small>
               </span>
               <Switch
-                checked={s.biometric}
+                checked={vault.biometricEnabled}
                 onChange={async (v) => {
-                  await repo.setBiometric(v);
-                  await updateSettings({ biometric: v });
+                  try {
+                    await repo.setBiometric(v);
+                    await updateSettings({ biometric: v });
+                    toast(v ? 'Fingerprint unlock is on' : 'Fingerprint unlock is off');
+                  } catch {
+                    toast("Fingerprint wasn't confirmed. Check one is added in Android settings, then try again.");
+                  }
+                  await refreshVault();
                 }}
                 label="Fingerprint unlock"
               />
@@ -204,7 +264,7 @@ function PinSheet({ mode, onClose }: { mode: 'set' | 'change' | 'remove' | null;
   };
   const save = async () => {
     if (mode !== 'remove') {
-      if (!/^\d{4,8}$/.test(pin)) return setErr('Use 4 to 8 digits');
+      if (!/^\d{6}$/.test(pin)) return setErr('Use exactly 6 digits');
       if (pin !== pin2) return setErr("PINs don't match");
     }
     setBusy(true);
@@ -241,11 +301,11 @@ function PinSheet({ mode, onClose }: { mode: 'set' | 'change' | 'remove' | null;
         )}
         {mode !== 'remove' && (
           <>
-            <Field label="New PIN" hint="4–8 digits">
-              <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} autoFocus={mode === 'set'} />
+            <Field label="New PIN" hint="6 digits">
+              <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin} maxLength={6} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus={mode === 'set'} />
             </Field>
             <Field label="Repeat PIN" error={err}>
-              <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, '').slice(0, 8))} invalid={!!err} />
+              <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin2} maxLength={6} onChange={(e) => setPin2(e.target.value.replace(/\D/g, '').slice(0, 6))} invalid={!!err} />
             </Field>
           </>
         )}

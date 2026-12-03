@@ -3,17 +3,18 @@
  * Budget column is editable in place; Actual column is computed from transactions.
  */
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { CURRENCY, fmtCycle, fmtDate, monthlyPlan, type Minor, type PlanLine, type PlanSection } from '../engine';
+import { CURRENCY, fmtCycle, fmtDate, lineAmount, lineTransactions, monthlyPlan, type Minor, type PlanLine, type PlanSection, type PlanSectionKey } from '../engine';
 import { commit, del, put, uid, useApp } from '../data/store';
 import { openTxForm, usePeriod } from '../data/ui';
 import { useIsMobile } from '../lib/hooks';
 import { Icon } from '../ui/icons';
-import { Menu, Sheet, useMenu, type MenuItem } from '../ui/overlay';
+import { Menu, Sheet, useConfirm, useMenu, type MenuItem } from '../ui/overlay';
 import { Button, Cur, Field, IconButton, Money, MoneyInput, NativeSelect, PageHeader, Progress, TextInput, cx, useHidden } from '../ui/primitives';
 import { BillSheet } from './Bills';
 import { DebtSheet } from './Bills';
 import { GoalSheet } from './Goals';
 import { PeriodSwitch } from './Shell';
+import { TxRow } from './Transactions';
 
 type SectionKey = 'income' | 'bills' | 'savings' | 'expenses' | 'debts';
 
@@ -27,6 +28,8 @@ export function Plan() {
   const [billSheet, setBillSheet] = useState<{ open: boolean; id?: string }>({ open: false });
   const [debtSheet, setDebtSheet] = useState<{ open: boolean; id?: string }>({ open: false });
   const [goalSheet, setGoalSheet] = useState<{ open: boolean; id?: string }>({ open: false });
+  const [lineSheet, setLineSheet] = useState<{ section: PlanSectionKey; id: string } | null>(null);
+  const confirm = useConfirm();
 
   const budgetFor = (categoryId: string) => ledger.budgets.find((b) => b.categoryId === categoryId);
 
@@ -55,6 +58,29 @@ export function Plan() {
     else if (section === 'savings') setGoalSheet({ open: true, id: line.id });
   };
 
+  /** Tapping Actual: savings open the goal, everything else lists its transactions. */
+  const openActual = (section: SectionKey, line: PlanLine) => (section === 'savings' ? setGoalSheet({ open: true, id: line.id }) : setLineSheet({ section, id: line.id }));
+
+  /** Remove an income/expense line: drop its budget and this period's transactions (balances follow), undoable. */
+  const removeLine = async (section: 'income' | 'expenses', line: PlanLine) => {
+    const txs = lineTransactions(ledger, range, section, line.id);
+    const ids = new Set(txs.map((t) => t.id));
+    // Refunds of deleted spending would point at nothing, so they go too.
+    for (const t of ledger.transactions) if (t.refundOf && ids.has(t.refundOf)) ids.add(t.id);
+    const b = budgetFor(line.id);
+    if (ids.size) {
+      const ok = await confirm({
+        title: `Remove ${line.name}?`,
+        body: `This deletes its ${ids.size} transaction${ids.size === 1 ? '' : 's'} in ${fmtCycle(range)} and updates your account balances. You can undo right after.`,
+        confirm: 'Remove',
+        danger: true,
+      });
+      if (!ok) return;
+    }
+    setLineSheet(null);
+    await commit([...(b ? [del('budgets', b.id)] : []), ...[...ids].map((id) => del('transactions', id))], { undoable: `${line.name} removed` });
+  };
+
   const menuFor = (section: SectionKey, line: PlanLine): MenuItem[] => {
     const items: MenuItem[] = [
       {
@@ -63,12 +89,11 @@ export function Plan() {
         onSelect: () => recordActual(section, line),
       },
     ];
+    if (section !== 'savings') items.push({ label: 'View & edit transactions', icon: 'edit', onSelect: () => openActual(section, line) });
     if (section === 'bills') items.push({ label: 'Edit bill', icon: 'edit', onSelect: () => setBillSheet({ open: true, id: line.id }) });
     if (section === 'debts') items.push({ label: 'Edit debt', icon: 'edit', onSelect: () => setDebtSheet({ open: true, id: line.id }) });
     if (section === 'savings') items.push({ label: 'Edit goal', icon: 'edit', onSelect: () => setGoalSheet({ open: true, id: line.id }) });
-    if ((section === 'income' || section === 'expenses') && budgetFor(line.id)) {
-      items.push('sep' as any, { label: 'Remove from plan', icon: 'trash', onSelect: () => commit([del('budgets', budgetFor(line.id)!.id)], { undoable: 'Removed from plan' }) });
-    }
+    if (section === 'income' || section === 'expenses') items.push('sep' as any, { label: 'Remove', icon: 'trash', onSelect: () => removeLine(section, line) });
     return items;
   };
 
@@ -159,6 +184,7 @@ export function Plan() {
             cols="budget-actual"
             onEdit={(l, v) => setBudget('income', l, v)}
             menu={(l) => menuFor('income', l)}
+            onActual={(l) => openActual('income', l)}
             onAdd={() => setAddLine('income')}
             addLabel="Add income source"
             empty="Plan your expected income: salary, bonus, side work."
@@ -174,6 +200,7 @@ export function Plan() {
             cols="due-budget-actual"
             onEdit={(l, v) => setBudget('bills', l, v)}
             menu={(l) => menuFor('bills', l)}
+            onActual={(l) => openActual('bills', l)}
             onAdd={() => setBillSheet({ open: true })}
             canEdit={(l) => ledger.bills.find((b) => b.id === l.id)?.cadence === 'monthly'}
             addLabel="Add bill"
@@ -185,6 +212,7 @@ export function Plan() {
             cols="budget-actual"
             onEdit={(l, v) => setBudget('savings', l, v)}
             menu={(l) => menuFor('savings', l)}
+            onActual={(l) => openActual('savings', l)}
             onAdd={() => setGoalSheet({ open: true })}
             addLabel="Add savings goal"
             empty="Laptop, vacation, emergency fund…"
@@ -213,6 +241,7 @@ export function Plan() {
             cols="budget-actual-left"
             onEdit={(l, v) => setBudget('expenses', l, v)}
             menu={(l) => menuFor('expenses', l)}
+            onActual={(l) => openActual('expenses', l)}
             onAdd={() => setAddLine('expenses')}
             addLabel="Add expense line"
             empty="Food, market, family, transport…"
@@ -225,6 +254,7 @@ export function Plan() {
             cols="due-budget-actual"
             onEdit={(l, v) => setBudget('debts', l, v)}
             menu={(l) => menuFor('debts', l)}
+            onActual={(l) => openActual('debts', l)}
             onAdd={() => setDebtSheet({ open: true })}
             addLabel="Add debt"
             empty="Loans you are paying back."
@@ -241,6 +271,15 @@ export function Plan() {
       </div>
 
       <AddLineSheet kind={addLine} onClose={() => setAddLine(null)} />
+      <LineSheet
+        target={lineSheet}
+        line={lineSheet ? plan[lineSheet.section].lines.find((l) => l.id === lineSheet.id) : undefined}
+        onClose={() => setLineSheet(null)}
+        onEditBudget={(s, l, v) => setBudget(s, l, v)}
+        onAdd={(s, l) => recordActual(s, l)}
+        onRemove={(s, l) => removeLine(s, l)}
+        onEditItem={(s, l) => (s === 'bills' ? setBillSheet({ open: true, id: l.id }) : setDebtSheet({ open: true, id: l.id }))}
+      />
       <BillSheet open={billSheet.open} id={billSheet.id} onClose={() => setBillSheet({ open: false })} />
       <DebtSheet open={debtSheet.open} id={debtSheet.id} onClose={() => setDebtSheet({ open: false })} />
       <GoalSheet open={goalSheet.open} id={goalSheet.id} onClose={() => setGoalSheet({ open: false })} />
@@ -256,6 +295,7 @@ function PlanTable({
   cols,
   onEdit,
   menu,
+  onActual,
   onAdd,
   addLabel,
   empty,
@@ -271,6 +311,7 @@ function PlanTable({
   cols: 'budget-actual' | 'due-budget-actual' | 'budget-actual-left';
   onEdit: (l: PlanLine, v: Minor) => void;
   menu: (l: PlanLine) => MenuItem[];
+  onActual: (l: PlanLine) => void;
   onAdd: () => void;
   addLabel: string;
   empty: string;
@@ -331,7 +372,9 @@ function PlanTable({
                     )}
                   </td>
                   <td className="r">
-                    <Money value={l.actual} className={cx(l.actual === 0 && 'muted')} />
+                    <button className="inline-money" aria-label={`${l.name} actual: view and edit transactions`} onClick={() => onActual(l)}>
+                      <Money value={l.actual} className={cx(l.actual === 0 && 'muted')} />
+                    </button>
                   </td>
                   {showLeft && (
                     <td className="r">
@@ -490,6 +533,87 @@ function AddLineSheet({ kind, onClose }: { kind: 'income' | 'expenses' | null; o
           <MoneyInput value={amount} onChange={setAmount} invalid={!!err} />
         </Field>
       </div>
+    </Sheet>
+  );
+}
+
+/* ── One line's transactions: add, edit (tap → detail → Edit/Delete), remove ── */
+
+function LineSheet({
+  target,
+  line,
+  onClose,
+  onEditBudget,
+  onAdd,
+  onRemove,
+  onEditItem,
+}: {
+  target: { section: PlanSectionKey; id: string } | null;
+  line?: PlanLine;
+  onClose: () => void;
+  onEditBudget: (s: SectionKey, l: PlanLine, v: Minor) => void;
+  onAdd: (s: SectionKey, l: PlanLine) => void;
+  onRemove: (s: 'income' | 'expenses', l: PlanLine) => void;
+  onEditItem: (s: 'bills' | 'debts', l: PlanLine) => void;
+}) {
+  const ledger = useApp((s) => s.ledger);
+  const { range } = usePeriod();
+  // Keep showing the last line while the sheet animates out (or after its last transaction is deleted).
+  const [last, setLast] = useState<{ section: PlanSectionKey; line: PlanLine } | null>(null);
+  if (target && line && (last?.line !== line || last.section !== target.section)) setLast({ section: target.section, line });
+  const cur = target && line ? { section: target.section, line } : last;
+  if (!cur) return null;
+  const { section, line: l } = cur;
+  const txs = lineTransactions(ledger, range, section, l.id);
+  const total = txs.reduce((s, t) => s + lineAmount(t), 0);
+  const isCat = section === 'income' || section === 'expenses';
+  const budgetEditable = !l.id.startsWith('uncat') && (section !== 'bills' || ledger.bills.find((b) => b.id === l.id)?.cadence === 'monthly');
+  return (
+    <Sheet
+      open={!!target}
+      onClose={onClose}
+      title={l.name}
+      footer={
+        <>
+          {isCat ? (
+            <Button variant="ghost" icon="trash" onClick={() => onRemove(section, l)}>
+              Remove
+            </Button>
+          ) : (
+            <Button variant="ghost" icon="edit" onClick={() => onEditItem(section, l)}>
+              Edit {section === 'bills' ? 'bill' : 'debt'}
+            </Button>
+          )}
+          <Button variant="primary" icon="plus" onClick={() => onAdd(section, l)}>
+            {section === 'income' ? 'Add income' : section === 'expenses' ? 'Add spending' : 'Add payment'}
+          </Button>
+        </>
+      }
+    >
+      <dl className="plan-kv">
+        <div>
+          <dt>Budget</dt>
+          <dd>{budgetEditable ? <InlineMoney value={l.budget} onSave={(v) => onEditBudget(section, l, v)} label={`${l.name} budget`} /> : <Money value={l.budget} />}</dd>
+        </div>
+        <div>
+          <dt>Actual · {fmtCycle(range)}</dt>
+          <dd>
+            <Money value={total} />
+          </dd>
+        </div>
+      </dl>
+      {txs.length === 0 ? (
+        <p className="plan-note">Nothing recorded this period. Add one below.</p>
+      ) : (
+        <>
+          <p className="plan-note">Tap a transaction to edit or delete it. Account balances update automatically.</p>
+          <div className="list">
+            {txs.map((t) => (
+              <TxRow key={t.id} t={t} ledger={ledger} />
+            ))}
+          </div>
+        </>
+      )}
     </Sheet>
   );
 }

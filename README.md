@@ -10,7 +10,7 @@ Supports **BDT (৳)** with lakh/crore grouping, plus cash, bank, **bKash**, **N
 
 | Area | What it does |
 |---|---|
-| **Monthly plan** | Your budget sheet as a live screen: Overview, Cashflow, Income, Bills (due day), Savings, Expenses, Debt, each **budget vs actual**, plus **Left to spend**. Budgets are editable in place. Actuals come from your transactions. The month can start on salary day. |
+| **Monthly plan** | Your budget sheet as a live screen: Overview, Cashflow, Income, Bills (due day), Savings, Expenses, Debt, each **budget vs actual**, plus **Left to spend**. Budgets are editable in place. Tap an Actual to see, add, edit or delete the transactions behind it (account balances follow); remove a line together with its transactions, with undo. The month can start on salary day. |
 | Overview | Net worth, income / spending / net cash flow, spending vs last period, category breakdown, **where your money is** (Cash · Bank · Mobile banking · Savings · Cards), recent activity, budgets, upcoming bills |
 | Transactions | Income, expense, transfer, refund · search & filters · receipts (photo/PDF) · context menu · undo |
 | Accounts | Grouped as Cash, Bank, Mobile banking (bKash/Nagad/Rocket), Savings, Credit cards with group totals · 90-day trend · card limit / owed / available · last-checked date |
@@ -62,13 +62,18 @@ Get the latest **Windows installer (.exe / .msi)** and **Android APK** from [Rel
 
 ## Releasing a new version
 
-GitHub Actions (`.github/workflows/build.yml`) builds everything in the cloud, so no local Android Studio is needed:
+GitHub Actions (`.github/workflows/build.yml`) builds everything in the cloud, so no local Android Studio is needed. `package.json` is the only place the version lives (`tauri.conf.json` reads it).
 
-1. Bump `version` in `src-tauri/tauri.conf.json` and `package.json` (e.g. `1.0.1`).
-2. Push to `main`.
-3. The workflow runs the tests, builds the Windows `.exe`/`.msi` and a signed APK, then publishes release `v1.0.1`.
+```bash
+npm run release          # 1.1.1 → 1.1.2: bump, commit "Release v1.1.2", push to main
+npm run release:minor    # 1.1.x → 1.2.0
+```
 
-Android signing uses three repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. If they're missing, the APK is signed with a temporary key, which works but won't install over a previous version.
+The workflow runs the tests, builds the Windows `.exe`/`.msi` and a signed APK, then publishes release `v1.1.2` with a `latest.json` for in-app updates.
+
+**In-app updates.** Settings → *App updates* (and a quiet check after unlock):
+- **Windows** downloads the signed installer, updates in place and restarts. Needs repository secret `TAURI_SIGNING_PRIVATE_KEY` (contents of `~/.tauri/pocket-updater.key`; keep that file private and backed up: losing it means existing installs can't verify new updates). `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` is optional (the key has no password).
+- **Android** opens the new APK; installing it over the old app keeps your data. This only works if every APK is signed with the same key: secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`.
 
 ## Build locally
 

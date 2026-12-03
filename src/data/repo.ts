@@ -57,6 +57,10 @@ export interface VaultStatus {
   /** Whether the vault key is protected by a PIN. */
   pinProtected: boolean;
   biometricAvailable: boolean;
+  /** Fingerprint unlock is set up (readable while locked). */
+  biometricEnabled: boolean;
+  /** 6 when the PIN is known to be 6 digits; null for older PINs (4–8 digits). */
+  pinDigits: number | null;
   /** Human description of how data is protected on this platform. */
   protection: string;
 }

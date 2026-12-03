@@ -23,7 +23,7 @@ export const TransactionZ = z.object({
   id,
   type: z.enum(['income', 'expense', 'transfer', 'refund']),
   amount: minor.refine((v) => v > 0, 'Amount must be positive'),
-  accountId: id,
+  accountId: id.optional(),
   toAccountId: id.optional(),
   categoryId: id.optional(),
   date,
@@ -99,7 +99,8 @@ export const SnapshotZ = z
     const goals = new Set(s.ledger.goals.map((g) => g.id));
     const bad = (msg: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: msg });
     for (const t of s.ledger.transactions) {
-      if (!acc.has(t.accountId) || (t.toAccountId && !acc.has(t.toAccountId))) bad(`Transaction ${t.id} references a missing account`);
+      if ((t.accountId && !acc.has(t.accountId)) || (t.toAccountId && !acc.has(t.toAccountId))) bad(`Transaction ${t.id} references a missing account`);
+      if (!t.accountId && (t.type === 'transfer' || t.type === 'refund')) bad(`Transaction ${t.id} needs an account`);
       if (t.categoryId && !cat.has(t.categoryId)) bad(`Transaction ${t.id} references a missing category`);
       if (t.refundOf && !tx.has(t.refundOf)) bad(`Refund ${t.id} references a missing purchase`);
       if (t.billId && !bills.has(t.billId)) bad(`Transaction ${t.id} references a missing bill`);

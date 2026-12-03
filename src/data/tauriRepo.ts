@@ -13,6 +13,10 @@ declare global {
   }
 }
 
+/** tauri-plugin-biometric (Android) prompt. Rejects on cancel, failure or no fingerprint enrolled. */
+const fingerprint = (title: string) =>
+  invoke('plugin:biometric|authenticate', { reason: title, title, allowDeviceCredential: false, cancelTitle: 'Use PIN' });
+
 export const isTauri = () => typeof window !== 'undefined' && !!window.__TAURI_INTERNALS__;
 
 const invoke: Invoke = (cmd, args) => window.__TAURI_INTERNALS__!.invoke(cmd, args);
@@ -31,13 +35,8 @@ export class TauriRepo implements Repo {
   }
   async unlockBiometric(): Promise<boolean> {
     try {
-      // tauri-plugin-biometric (Android). Authentication gates release of the device-wrapped key.
-      await invoke('plugin:biometric|authenticate', {
-        reason: 'Unlock POCKET',
-        allowDeviceCredential: false,
-        cancelTitle: 'Use PIN',
-        title: 'Unlock POCKET',
-      });
+      // Authentication gates release of the device-wrapped key.
+      await fingerprint('Unlock POCKET');
       return await invoke<boolean>('vault_unlock_biometric');
     } catch {
       return false;
@@ -61,7 +60,9 @@ export class TauriRepo implements Repo {
   setPin(oldPin: string | null, newPin: string | null) {
     return invoke<boolean>('vault_set_pin', { oldPin, newPin });
   }
-  setBiometric(enabled: boolean) {
+  async setBiometric(enabled: boolean) {
+    // A real scan before turning it on proves a fingerprint is enrolled and working.
+    if (enabled) await fingerprint('Turn on fingerprint unlock');
     return invoke<void>('vault_set_biometric', { enabled });
   }
   wipe() {

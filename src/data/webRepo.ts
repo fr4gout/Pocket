@@ -77,6 +77,8 @@ export class WebRepo implements Repo {
       locked: !!rec && !this.key,
       pinProtected: !!rec?.pin,
       biometricAvailable: false,
+      biometricEnabled: false,
+      pinDigits: rec?.pin ? 6 : null,
       protection: rec?.pin
         ? 'AES-256-GCM, key derived from your PIN (PBKDF2, 600k rounds)'
         : 'AES-256-GCM with a key held by this browser',

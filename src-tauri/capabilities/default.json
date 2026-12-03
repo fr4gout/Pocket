@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "POCKET main window: vault commands, save dialog. No network, no shell, no arbitrary file reads.",
+  "description": "POCKET main window: vault commands, save dialog. Network only for update checks against GitHub Releases; no shell, no arbitrary file reads.",
   "windows": ["main"],
   "permissions": ["core:default", "dialog:allow-save"]
 }

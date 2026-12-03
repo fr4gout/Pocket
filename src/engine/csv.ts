@@ -55,7 +55,7 @@ export function toCsv(txs: Transaction[], ledger: Pick<Ledger, 'accounts' | 'cat
         t.date,
         t.type,
         toDecimalString(t.amount),
-        acc.get(t.accountId) ?? '',
+        t.accountId ? acc.get(t.accountId) ?? '' : '',
         t.toAccountId ? acc.get(t.toAccountId) ?? '' : '',
         t.categoryId ? cat.get(t.categoryId) ?? '' : '',
         t.description,
@@ -101,7 +101,7 @@ function normaliseDate(v: string): string | null {
 }
 
 export function dupKey(t: Pick<Transaction, 'date' | 'type' | 'amount' | 'accountId' | 'description'>): string {
-  return [t.date, t.type, t.amount, t.accountId, t.description.trim().toLowerCase().replace(/\s+/g, ' ')].join('|');
+  return [t.date, t.type, t.amount, t.accountId ?? '', t.description.trim().toLowerCase().replace(/\s+/g, ' ')].join('|');
 }
 
 /**

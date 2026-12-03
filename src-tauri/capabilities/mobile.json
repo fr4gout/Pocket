@@ -1,8 +1,11 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "Android: biometric prompt for fingerprint unlock.",
+  "description": "Android: biometric prompt for fingerprint unlock; open the latest APK from GitHub Releases to update.",
   "platforms": ["android", "iOS"],
   "windows": ["main"],
-  "permissions": ["biometric:default"]
+  "permissions": [
+    "biometric:default",
+    { "identifier": "opener:allow-open-url", "allow": [{ "url": "https://github.com/fr4gout/Pocket/*" }] }
+  ]
 }

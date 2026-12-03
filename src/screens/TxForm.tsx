@@ -36,14 +36,22 @@ const TYPES: { value: TxType; label: string }[] = [
 ];
 
 /** Accounts as tappable chips with their balance — faster than a dropdown on a phone. */
-function AccountChips({ accounts, value, onChange, bal, hidden, label }: { accounts: Account[]; value: string; onChange: (id: string) => void; bal: Map<string, number>; hidden: boolean; label: string }) {
-  if (!accounts.length) return <p className="muted-note">Add an account first.</p>;
+function AccountChips({ accounts, value, onChange, bal, hidden, label, optional }: { accounts: Account[]; value: string; onChange: (id: string) => void; bal: Map<string, number>; hidden: boolean; label: string; optional?: boolean }) {
+  if (!accounts.length && !optional) return <p className="muted-note">Add an account first.</p>;
   return (
     <div className="acc-chips" role="radiogroup" aria-label={label}>
+      {optional && (
+        <button type="button" role="radio" aria-checked={!value} className={cx('acc-chip acc-chip-none', !value && 'is-active')} onClick={() => onChange('')}>
+          <span className="acc-chip-text">
+            <span className="acc-chip-name">Not from an account</span>
+            <small>No balance changes</small>
+          </span>
+        </button>
+      )}
       {accounts.map((a) => {
         const b = bal.get(a.id) ?? 0;
         return (
-          <button key={a.id} type="button" role="radio" aria-checked={value === a.id} className={cx('acc-chip', value === a.id && 'is-active')} onClick={() => onChange(a.id)}>
+          <button key={a.id} type="button" role="radio" aria-checked={value === a.id} className={cx('acc-chip', value === a.id && 'is-active')} onClick={() => onChange(optional && value === a.id ? '' : a.id)}>
             <Glyph icon={ACCOUNT_ICON[a.type]} size="sm" color={ACCOUNT_COLOR[a.type]} />
             <span className="acc-chip-text">
               <span className="acc-chip-name">{a.name}</span>
@@ -167,7 +175,7 @@ export function TxFormSheet() {
     if (p.refundOf) {
       const o = ledger.transactions.find((t) => t.id === p.refundOf);
       if (o) {
-        setAccountId(o.accountId);
+        setAccountId(o.accountId ?? '');
         setAmount(refundableRemaining(o, ledger.transactions));
         setDescription(`Refund: ${o.description || o.merchant || 'purchase'}`);
         setMerchant(o.merchant ?? '');
@@ -223,7 +231,7 @@ export function TxFormSheet() {
     return {
       type,
       amount: amount ?? 0,
-      accountId,
+      accountId: accountId || undefined,
       toAccountId: type === 'transfer' ? toAccountId : undefined,
       categoryId: type === 'income' || type === 'expense' ? categoryId || undefined : undefined,
       date,
@@ -324,15 +332,19 @@ export function TxFormSheet() {
               onChange={(v) => {
                 setRefundOf(v);
                 const o = ledger.transactions.find((t) => t.id === v);
-                if (o) setAccountId(o.accountId);
+                if (o) setAccountId(o.accountId ?? '');
               }}
               options={[{ value: '', label: 'Not linked' }, ...refundables.map((t) => ({ value: t.id, label: `${fmtDate(t.date)} · ${t.description || t.merchant || 'Purchase'} · ${formatMoney(t.amount)}` }))]}
             />
           </Field>
         )}
 
-        <Field label={type === 'transfer' ? 'From' : type === 'income' ? 'Which account did it go into?' : type === 'refund' ? 'Back into' : 'Paid from'} error={errors.accountId}>
-          <AccountChips accounts={accounts} value={accountId} onChange={setAccountId} bal={bal} hidden={hideAmounts} label="Account" />
+        <Field
+          label={type === 'transfer' ? 'From' : type === 'income' ? 'Which account did it go into?' : type === 'refund' ? 'Back into' : 'Paid from'}
+          error={errors.accountId}
+          optional={type === 'income' || type === 'expense'}
+        >
+          <AccountChips accounts={accounts} value={accountId} onChange={setAccountId} bal={bal} hidden={hideAmounts} label="Account" optional={type === 'income' || type === 'expense'} />
         </Field>
         {type === 'transfer' && (
           <>

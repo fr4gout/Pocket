@@ -132,8 +132,15 @@ function tabActive(path: string, t: NavItem) {
 }
 
 function TabBar({ path }: { path: string }) {
+  const idx = MOBILE_TABS.findIndex((t) => t !== 'add' && tabActive(path, t));
   return (
     <nav className="tabbar mat-glass" aria-label="Main">
+      {/* Liquid indicator: a fast spring pill plus a slower glow trailing it, so moving between
+          tabs reads as one connected motion. Transform only, so it stays on the compositor. */}
+      <span className="tab-track" aria-hidden style={{ '--idx': Math.max(0, idx), opacity: idx < 0 ? 0 : 1 } as React.CSSProperties}>
+        <span className="tab-trail" />
+        <span className="tab-ind" />
+      </span>
       {MOBILE_TABS.map((t) =>
         t === 'add' ? (
           <button key="add" className="tab-add" aria-label="Add transaction" onClick={() => openTxForm()}>

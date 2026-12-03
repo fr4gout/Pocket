@@ -97,7 +97,7 @@ export function Transactions() {
       const cats = new Map(ledger.categories.map((c) => [c.id, c.name.toLowerCase()]));
       const accs = new Map(ledger.accounts.map((a) => [a.id, a.name.toLowerCase()]));
       xs = xs.filter((t) =>
-        [t.description, t.merchant ?? '', cats.get(t.categoryId ?? '') ?? '', accs.get(t.accountId) ?? '', (t.amount / 100).toString()]
+        [t.description, t.merchant ?? '', cats.get(t.categoryId ?? '') ?? '', accs.get(t.accountId ?? '') ?? '', (t.amount / 100).toString()]
           .join(' ')
           .toLowerCase()
           .includes(query),
@@ -370,7 +370,7 @@ export function TxDetailSheet() {
             <div>
               <dt>Account</dt>
               <dd>
-                {acc?.name} <span className="kv-note">{acc ? ACCOUNT_TYPE_LABEL[acc.type] : ''}</span>
+                {tx.accountId ? acc?.name : 'Not from an account'} <span className="kv-note">{acc ? ACCOUNT_TYPE_LABEL[acc.type] : ''}</span>
               </dd>
             </div>
           )}

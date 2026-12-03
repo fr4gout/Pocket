@@ -11,7 +11,7 @@
  */
 import { addDays, dayInRange, inRange } from './dates';
 import { balances, effectiveCategory, txIndex } from './ledger';
-import type { Bill, Category, DateRange, Debt, Goal, ID, ISODate, Ledger, Minor } from './types';
+import type { Bill, Category, DateRange, Debt, Goal, ID, ISODate, Ledger, Minor, Transaction } from './types';
 
 export interface PlanLine {
   id: ID;
@@ -239,3 +239,35 @@ export function monthlyPlan(ledger: Ledger, range: DateRange): MonthlyPlan {
 function line(c: Category, budget: Minor, actual: Minor): PlanLine {
   return { id: c.id, name: c.name, budget, actual, left: budget - actual, icon: c.icon };
 }
+
+export type PlanSectionKey = 'income' | 'bills' | 'expenses' | 'debts';
+
+/**
+ * The transactions behind one plan line's Actual, using the same ownership rules as
+ * `monthlyPlan`, so signed amounts (refunds negative) always sum to `line.actual`.
+ */
+export function lineTransactions(ledger: Pick<Ledger, 'transactions'>, range: DateRange, section: PlanSectionKey, lineId: ID): Transaction[] {
+  const byId = txIndex(ledger.transactions);
+  const uncat = lineId.startsWith('uncat');
+  return ledger.transactions
+    .filter((t) => {
+      if (!inRange(t.date, range)) return false;
+      const o = t.type === 'refund' && t.refundOf ? byId.get(t.refundOf) : undefined;
+      switch (section) {
+        case 'income':
+          return t.type === 'income' && (uncat ? !t.categoryId : t.categoryId === lineId);
+        case 'bills':
+          return (t.type === 'expense' && t.billId === lineId) || (!!o && o.billId === lineId);
+        case 'debts':
+          return t.type === 'expense' && t.debtId === lineId;
+        case 'expenses':
+          if (t.type === 'expense') return !t.billId && !t.debtId && (uncat ? !t.categoryId : t.categoryId === lineId);
+          if (t.type === 'refund') return !o?.billId && !o?.debtId && (effectiveCategory(t, byId) ?? 'uncat-expense') === (uncat ? 'uncat-expense' : lineId);
+          return false;
+      }
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+}
+
+/** Signed amount of a transaction inside a plan line (refunds reduce it). */
+export const lineAmount = (t: Transaction): Minor => (t.type === 'refund' ? -t.amount : t.amount);

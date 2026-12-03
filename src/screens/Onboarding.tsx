@@ -3,7 +3,7 @@ import { ACCOUNT_TYPE_LABEL, GROUP_LABEL, GROUP_OF, formatMoney, parseMoney, typ
 import { defaultSettings } from '../data/repo';
 import { sampleLedger, starterLedger } from '../data/seed';
 import { createVault, now, uid, unlock, unlockBiometric, useApp } from '../data/store';
-import { Lockup, Symbol } from '../ui/brand';
+import { Symbol } from '../ui/brand';
 import { BANKISH, BankList } from '../data/banks';
 import { ACCOUNT_ICON, Icon } from '../ui/icons';
 import { ACCOUNT_COLOR } from '../ui/colors';
@@ -85,7 +85,7 @@ export function Onboarding() {
 
   const finish = async (withPin: boolean) => {
     if (withPin) {
-      if (!/^\d{4,8}$/.test(pin)) return setErr('Use 4 to 8 digits');
+      if (!/^\d{6}$/.test(pin)) return setErr('Use exactly 6 digits');
       if (pin !== pin2) return setErr("PINs don't match");
     }
     setErr('');
@@ -251,11 +251,11 @@ export function Onboarding() {
             <h1 className="onb-h">Protect your data</h1>
             <p className="onb-sub">Your data is always encrypted. With a PIN, the key is derived from it, so nobody can open POCKET on this device without it.</p>
             <div className="form-row">
-              <Field label="PIN" hint="4–8 digits">
-                <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 8))} autoFocus={finePointer()} />
+              <Field label="PIN" hint="6 digits">
+                <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin} maxLength={6} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus={finePointer()} />
               </Field>
               <Field label="Repeat PIN" error={err}>
-                <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin2} onChange={(e) => setPin2(e.target.value.replace(/\D/g, '').slice(0, 8))} invalid={!!err} />
+                <TextInput type="password" inputMode="numeric" autoComplete="new-password" value={pin2} maxLength={6} onChange={(e) => setPin2(e.target.value.replace(/\D/g, '').slice(0, 6))} invalid={!!err} />
               </Field>
             </div>
             <p className="onb-warn">
@@ -279,12 +279,18 @@ export function Onboarding() {
 
 /* ── Lock screen ── */
 
-export function LockScreen() {
+/** `opening`: a non-interactive copy rendered by the unlock reveal, PIN complete. */
+export function LockScreen({ opening }: { opening?: boolean } = {}) {
   const vault = useApp((s) => s.vault);
-  const biometric = useApp((s) => s.settings.biometric);
+  // Read from the key file, so it is known before the encrypted settings can load.
+  const bio = !!(vault?.biometricAvailable && vault.biometricEnabled);
+  // 6 = unlock on the 6th digit; null = an older 4–8 digit PIN, confirmed with the Unlock button.
+  const digits = vault?.pinDigits ?? null;
+  const max = digits ?? 8;
   const [pin, setPin] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(0);
   const [attempts, setAttempts] = useState(0);
   const [waitUntil, setWaitUntil] = useState(0);
   const [, force] = useState(0);
@@ -297,9 +303,15 @@ export function LockScreen() {
     return () => clearInterval(t);
   }, [waiting]);
 
+  const tryBio = async () => {
+    if (!bio || busy) return;
+    setErr('');
+    if (!(await unlockBiometric())) setErr('Use your PIN, or tap the fingerprint to try again');
+  };
   useEffect(() => {
-    if (vault?.biometricAvailable && biometric) void unlockBiometric();
-  }, [vault?.biometricAvailable, biometric]);
+    if (!opening) void tryBio();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bio]);
 
   const submit = async (value = pin) => {
     if (waiting || busy || value.length < 4) return;
@@ -310,6 +322,8 @@ export function LockScreen() {
       const n = attempts + 1;
       setAttempts(n);
       setPin('');
+      setShake((x) => x + 1);
+      navigator.vibrate?.(60);
       // Progressive delay slows down guessing.
       if (n >= 5) setWaitUntil(Date.now() + Math.min(300, 15 * 2 ** (n - 5)) * 1000);
       setErr(n >= 5 ? 'Too many attempts' : 'Incorrect PIN');
@@ -317,16 +331,41 @@ export function LockScreen() {
     }
   };
 
+  const enter = (value: string) => {
+    if (waiting || busy) return;
+    setErr('');
+    const next = value.replace(/\D/g, '').slice(0, max);
+    setPin(next);
+    if (digits && next.length === digits) void submit(next);
+  };
+
   const secs = Math.ceil((waitUntil - Date.now()) / 1000);
+  const dots = digits ?? Math.max(4, pin.length);
+  const shown = opening ? dots : pin.length;
 
   return (
-    <div className="lock tex-grain">
+    <div className={cx('lock tex-grain', opening && 'is-opening')} aria-hidden={opening || undefined}>
+      <div className="lock-aura" aria-hidden>
+        <span />
+        <span />
+      </div>
       <div className="lock-panel">
-        <Lockup size={30} />
-        <p className="lock-sub">Enter your PIN to unlock</p>
-        <div className={cx('pin-dots', err && 'is-error')} aria-hidden>
-          {Array.from({ length: Math.max(4, pin.length) }).map((_, i) => (
-            <span key={i} className={cx(i < pin.length && 'is-filled')} />
+        <div className={cx('lock-mark', busy && 'is-busy')}>
+          <Symbol size={30} />
+        </div>
+        <div className="lock-head">
+          <h1 className="lock-title">Welcome back</h1>
+          <p className="lock-sub">{digits ? 'Enter your 6-digit PIN' : 'Enter your PIN'}</p>
+        </div>
+        {/* One connected capsule that stretches behind the dots as digits arrive (continuous, never jumps). */}
+        <div
+          className={cx('pin-dots', err && !waiting && attempts > 0 && 'is-error', busy && 'is-checking', shake > 0 && (shake % 2 ? 'shake-a' : 'shake-b'))}
+          style={{ '--n': busy ? dots : shown } as React.CSSProperties}
+          aria-hidden
+        >
+          <span className="pin-fill" />
+          {Array.from({ length: dots }).map((_, i) => (
+            <span key={i} className={cx('pin-dot', (i < shown || busy) && 'is-filled')} style={{ '--i': i } as React.CSSProperties} />
           ))}
         </div>
         <input
@@ -338,49 +377,46 @@ export function LockScreen() {
           aria-label="PIN"
           autoFocus={finePointer()}
           value={pin}
+          maxLength={max}
           disabled={waiting}
-          onChange={(e) => {
-            setErr('');
-            setPin(e.target.value.replace(/\D/g, '').slice(0, 8));
-          }}
+          onChange={(e) => enter(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
         />
         <p className="lock-err" role="alert">
           {waiting ? `${err}. Try again in ${secs}s` : err}
         </p>
         <div className="keypad">
-          {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'bio', '0', 'del'].map((k) =>
-            k === 'bio' ? (
-              vault?.biometricAvailable && biometric ? (
-                <button key={k} className="key key-fn" aria-label="Use fingerprint" onClick={() => unlockBiometric()}>
-                  <Icon name="fingerprint" size={22} />
+          {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'bio', '0', 'del'].map((k, i) => {
+            const style = { '--i': i } as React.CSSProperties;
+            if (k === 'bio')
+              return bio ? (
+                <button key={k} className="key key-fn key-bio" style={style} aria-label="Use fingerprint" onClick={tryBio}>
+                  <Icon name="fingerprint" size={26} />
                 </button>
               ) : (
                 <span key={k} />
-              )
-            ) : k === 'del' ? (
-              <button key={k} className="key key-fn" aria-label="Delete" onClick={() => setPin((p) => p.slice(0, -1))}>
-                <Icon name="chevronLeft" size={20} />
-              </button>
-            ) : (
-              <button
-                key={k}
-                className="key"
-                disabled={waiting}
-                onClick={() => {
-                  setErr('');
-                  const next = (pin + k).slice(0, 8);
-                  setPin(next);
-                }}
-              >
+              );
+            if (k === 'del')
+              return (
+                <button key={k} className={cx('key key-fn', !pin && 'is-hidden')} style={style} aria-label="Delete" onClick={() => enter(pin.slice(0, -1))}>
+                  <Icon name="chevronLeft" size={22} />
+                </button>
+              );
+            return (
+              <button key={k} className="key" style={style} disabled={waiting} onClick={() => enter(pin + k)}>
                 {k}
               </button>
-            ),
-          )}
+            );
+          })}
         </div>
-        <Button variant="primary" block onClick={() => submit()} loading={busy} disabled={pin.length < 4 || waiting}>
-          Unlock
-        </Button>
+        {!digits && (
+          <Button variant="primary" block onClick={() => submit()} loading={busy} disabled={pin.length < 4 || waiting}>
+            Unlock
+          </Button>
+        )}
+        <p className="lock-foot">
+          <Icon name="lock" size={12} /> Encrypted on this device
+        </p>
       </div>
     </div>
   );

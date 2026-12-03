@@ -15,6 +15,8 @@ import {
   mapImport,
   monthlyCommitment,
   monthlyPlan,
+  lineTransactions,
+  lineAmount,
   monthRange,
   netWorth,
   parseCsv,
@@ -280,6 +282,19 @@ test('monthly plan mirrors the budget sheet without double counting', () => {
   assert.equal(left.actual, 21_000_00 - 1_500_00 - (2_500_00 + 900_00) - 2_000_00);
   // Safe to spend: expected income 22,000 − spent (2,500 + 900 + 2,000 + 1,500) − still due (Internet 1,000 + savings 500)
   assert.equal(p.leftToSpend, 22_000_00 - (2_500_00 + 900_00 + 2_000_00 + 1_500_00) - (1_000_00 + 0 + 500_00));
+  // Every line's listed transactions add up to its Actual, so editing them keeps the plan in sync.
+  l.transactions.push(
+    tx({ type: 'income', amount: 300_00, accountId: 'cash', date: '2026-07-03' }),
+    tx({ type: 'expense', amount: 50_00, accountId: 'cash', date: '2026-07-05' }),
+  );
+  const food = l.transactions.find((t) => t.categoryId === 'food' && t.date === '2026-07-04')!;
+  l.transactions.push(tx({ type: 'refund', amount: 200_00, accountId: 'cash', refundOf: food.id, date: '2026-07-06' }));
+  const p2 = monthlyPlan(l, monthRange('2026-07-01'));
+  for (const key of ['income', 'bills', 'expenses', 'debts'] as const)
+    for (const ln of p2[key].lines) {
+      const sum = lineTransactions(l, p2.range, key, ln.id).reduce((s, t) => s + lineAmount(t), 0);
+      assert.equal(sum, ln.actual, `${key}/${ln.name}`);
+    }
 });
 
 test('monthly plan respects custom cycle start day', () => {

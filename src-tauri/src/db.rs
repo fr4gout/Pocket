@@ -108,7 +108,7 @@ static TABLES: &[Table] = &[
             c("id", "id", Text, true),
             c("type", "type", Text, true),
             c("amount", "amount", Int, true),
-            c("accountId", "account_id", Text, true),
+            c("accountId", "account_id", Text, false),
             c("toAccountId", "to_account_id", Text, false),
             c("categoryId", "category_id", Text, false),
             c("date", "date", Text, true),
@@ -259,6 +259,39 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     "#,
+    // v2 — income/expense may have no account ("not from a tracked account"): it counts in
+    // the plan and reports but moves no balance. Transfers and refunds still need one.
+    // SQLite can't drop NOT NULL in place, so rebuild the table (foreign keys paused by migrate()).
+    r#"
+    CREATE TABLE transactions_v2 (
+        id TEXT PRIMARY KEY,
+        type TEXT NOT NULL CHECK (type IN ('income','expense','transfer','refund')),
+        amount INTEGER NOT NULL CHECK (amount > 0),
+        account_id TEXT REFERENCES accounts(id) DEFERRABLE INITIALLY DEFERRED,
+        to_account_id TEXT REFERENCES accounts(id) DEFERRABLE INITIALLY DEFERRED,
+        category_id TEXT REFERENCES categories(id) DEFERRABLE INITIALLY DEFERRED,
+        date TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        merchant TEXT,
+        receipt_json TEXT,
+        refund_of TEXT REFERENCES transactions(id) DEFERRABLE INITIALLY DEFERRED,
+        bill_id TEXT REFERENCES bills(id) DEFERRABLE INITIALLY DEFERRED,
+        debt_id TEXT REFERENCES debts(id) DEFERRABLE INITIALLY DEFERRED,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        CHECK (account_id IS NOT NULL OR type IN ('income','expense')),
+        CHECK (type <> 'transfer' OR (to_account_id IS NOT NULL AND to_account_id <> account_id))
+    );
+    INSERT INTO transactions_v2 (id, type, amount, account_id, to_account_id, category_id, date, description, merchant, receipt_json, refund_of, bill_id, debt_id, created_at, updated_at)
+        SELECT id, type, amount, account_id, to_account_id, category_id, date, description, merchant, receipt_json, refund_of, bill_id, debt_id, created_at, updated_at FROM transactions;
+    DROP TABLE transactions;
+    ALTER TABLE transactions_v2 RENAME TO transactions;
+    CREATE INDEX tx_date ON transactions(date);
+    CREATE INDEX tx_account ON transactions(account_id);
+    CREATE INDEX tx_to_account ON transactions(to_account_id);
+    CREATE INDEX tx_category ON transactions(category_id);
+    CREATE INDEX tx_refund ON transactions(refund_of);
+    "#,
 ];
 
 pub fn open(path: &std::path::Path, key: &DbKey) -> Result<Connection, Error> {
@@ -279,13 +312,28 @@ pub fn open(path: &std::path::Path, key: &DbKey) -> Result<Connection, Error> {
 
 fn migrate(conn: &Connection) -> Result<(), Error> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    for (i, sql) in MIGRATIONS.iter().enumerate().skip(version as usize) {
-        let tx = conn.unchecked_transaction()?;
-        tx.execute_batch(sql)?;
-        tx.pragma_update(None, "user_version", (i + 1) as i64)?;
-        tx.commit()?;
+    if version as usize >= MIGRATIONS.len() {
+        return Ok(());
     }
-    Ok(())
+    // SQLite's table-rebuild procedure: foreign keys off (only possible outside a transaction),
+    // rebuild inside a transaction, verify every reference, then switch them back on.
+    conn.pragma_update(None, "foreign_keys", "OFF")?;
+    let run = || -> Result<(), Error> {
+        for (i, sql) in MIGRATIONS.iter().enumerate().skip(version as usize) {
+            let tx = conn.unchecked_transaction()?;
+            tx.execute_batch(sql)?;
+            let broken: i64 = tx.query_row("SELECT count(*) FROM pragma_foreign_key_check", [], |r| r.get(0))?;
+            if broken > 0 {
+                return Err(Error::Invalid(format!("migration {} broke {broken} references", i + 1)));
+            }
+            tx.pragma_update(None, "user_version", (i + 1) as i64)?;
+            tx.commit()?;
+        }
+        Ok(())
+    };
+    let res = run();
+    conn.pragma_update(None, "foreign_keys", "ON")?;
+    res
 }
 
 fn table(kind: &str) -> Result<&'static Table, Error> {
@@ -506,6 +554,45 @@ mod tests {
         assert!(r.is_err());
         // Unknown kinds can't be used to reach other tables.
         assert!(upsert(&tx, "settings", &Map::new()).is_err());
+    }
+
+    #[test]
+    fn v2_keeps_existing_data_and_allows_income_or_expense_without_account() {
+        let dir = tempdir::Dir::new();
+        let p = dir.0.join("t.db");
+        let key = crate::keys::random_key();
+        {
+            // A database as version 1.1 left it.
+            let conn = Connection::open(&p).unwrap();
+            let hex_key = format!("x'{}'", hex::encode(&key[..]));
+            conn.pragma_update(None, "key", hex_key.as_str()).unwrap();
+            conn.execute_batch(MIGRATIONS[0]).unwrap();
+            conn.pragma_update(None, "user_version", 1).unwrap();
+            conn.execute_batch(
+                "INSERT INTO accounts VALUES ('a1','Cash','cash',0,NULL,NULL,0,'x',0);
+                 INSERT INTO transactions (id,type,amount,account_id,date,created_at,updated_at) VALUES ('p','expense',1000,'a1','2026-07-01','x','x');
+                 INSERT INTO transactions (id,type,amount,account_id,refund_of,date,created_at,updated_at) VALUES ('r','refund',400,'a1','p','2026-07-02','x','x');",
+            )
+            .unwrap();
+        }
+        let mut conn = open(&p, &key).unwrap();
+        let v: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        assert_eq!(v as usize, MIGRATIONS.len());
+        let rows = load_kind(&conn, "transactions").unwrap();
+        assert_eq!(rows.len(), 2);
+        assert!(rows.iter().any(|r| r["refundOf"] == json!("p")));
+
+        let tx = conn.transaction().unwrap();
+        upsert(&tx, "transactions", &obj(json!({"id":"n","type":"expense","amount":50,"date":"2026-07-03","description":"","createdAt":"x","updatedAt":"x"}))).unwrap();
+        tx.commit().unwrap();
+        assert!(load_kind(&conn, "transactions").unwrap().iter().any(|r| r["id"] == json!("n") && r.get("accountId").is_none()));
+
+        // Transfers and refunds still need an account.
+        let tx = conn.transaction().unwrap();
+        assert!(upsert(&tx, "transactions", &obj(json!({"id":"x","type":"refund","amount":5,"refundOf":"p","date":"2026-07-03","description":"","createdAt":"x","updatedAt":"x"}))).is_err());
+        // Foreign keys are back on: deleting the purchase alone breaks the refund link.
+        delete(&tx, "transactions", "p").unwrap();
+        assert!(tx.commit().is_err());
     }
 
     #[test]

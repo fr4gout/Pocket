@@ -65,7 +65,8 @@ export interface Transaction {
   type: TxType;
   /** Always positive. Direction comes from `type`. */
   amount: Minor;
-  accountId: ID;
+  /** Optional for income/expense: none means "not from a tracked account" (counts in plan/reports, moves no balance). */
+  accountId?: ID;
   toAccountId?: ID;
   categoryId?: ID;
   date: ISODate;

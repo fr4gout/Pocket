@@ -39,7 +39,8 @@ export function balances(ledger: Pick<Ledger, 'accounts' | 'transactions'>, asOf
   for (const a of ledger.accounts) map.set(a.id, a.openingBalance);
   for (const tx of ledger.transactions) {
     if (asOf && tx.date > asOf) continue;
-    if (map.has(tx.accountId)) map.set(tx.accountId, map.get(tx.accountId)! + accountDelta(tx, tx.accountId));
+    // No account = not from a tracked account: counts in plan/reports, moves no balance.
+    if (tx.accountId && map.has(tx.accountId)) map.set(tx.accountId, map.get(tx.accountId)! + accountDelta(tx, tx.accountId));
     if (tx.type === 'transfer' && tx.toAccountId && map.has(tx.toAccountId)) {
       map.set(tx.toAccountId, map.get(tx.toAccountId)! + accountDelta(tx, tx.toAccountId));
     }
@@ -108,7 +109,7 @@ export function summarize(txs: Transaction[], range: DateRange, accountIds?: Set
   let count = 0;
   for (const tx of txs) {
     if (!inRange(tx.date, range)) continue;
-    if (accountIds && !accountIds.has(tx.accountId)) continue;
+    if (accountIds && !accountIds.has(tx.accountId ?? '')) continue;
     if (tx.type === 'transfer') continue;
     count++;
     if (tx.type === 'income') income += tx.amount;
@@ -215,9 +216,9 @@ export function balanceSeries(ledger: Pick<Ledger, 'accounts' | 'transactions'>,
     let d = 0;
     if (tx.type === 'transfer') {
       // Transfers between tracked accounts are net-zero; only count legs to/from unknown accounts.
-      if (ids.has(tx.accountId)) d -= tx.amount;
+      if (ids.has(tx.accountId ?? '')) d -= tx.amount;
       if (tx.toAccountId && ids.has(tx.toAccountId)) d += tx.amount;
-    } else if (ids.has(tx.accountId)) {
+    } else if (tx.accountId && ids.has(tx.accountId)) {
       d = accountDelta(tx, tx.accountId);
     }
     if (tx.date < range.from) before += d;
@@ -413,8 +414,9 @@ export type TxDraft = Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'> & { id
 export function validateTransaction(draft: TxDraft, ledger: Ledger): Record<string, string> {
   const errors: Record<string, string> = {};
   if (!Number.isSafeInteger(draft.amount) || draft.amount <= 0) errors.amount = 'Enter an amount greater than zero';
+  // Income/expense may skip the account (not from a tracked account); transfers and refunds can't.
   const from = ledger.accounts.find((a) => a.id === draft.accountId);
-  if (!from) errors.accountId = 'Choose an account';
+  if (draft.accountId ? !from : draft.type === 'transfer' || draft.type === 'refund') errors.accountId = 'Choose an account';
   if (draft.type === 'transfer') {
     if (!draft.toAccountId) errors.toAccountId = 'Choose where the money goes';
     else if (draft.toAccountId === draft.accountId) errors.toAccountId = 'Pick a different account';

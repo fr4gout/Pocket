@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
-import { boot, getState, lockNow, useApp } from './data/store';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { boot, getState, lockNow, toast, useApp } from './data/store';
+import { checkForUpdate } from './lib/update';
 import { useMedia, useRoute } from './lib/hooks';
 import { Symbol } from './ui/brand';
 import { ConfirmProvider, Toasts } from './ui/overlay';
@@ -140,6 +141,14 @@ export function App() {
   useAppearance();
   useAutoLock();
   useKeyboardInset();
+  // One quiet update check per launch, once unlocked; offline or rate-limited just means no toast.
+  const ready = phase === 'ready';
+  useEffect(() => {
+    if (!ready) return;
+    checkForUpdate()
+      .then((u) => u && toast(`POCKET ${u.version} is available`, { label: 'Update', run: () => void u.install() }))
+      .catch(() => {});
+  }, [ready]);
   useEffect(() => {
     (async () => {
       const { selftestEnabled, runStorageSelftest, tour } = await import('./selftest');
@@ -170,6 +179,7 @@ export function App() {
   }
   return (
     <ConfirmProvider>
+      <UnlockReveal phase={phase} />
       {phase === 'welcome' && <Onboarding />}
       {phase === 'locked' && <LockScreen />}
       {phase === 'ready' && (
@@ -183,5 +193,45 @@ export function App() {
       )}
       <Toasts />
     </ConfirmProvider>
+  );
+}
+
+/**
+ * Unlock dissolve: when the vault opens, a frozen copy of the lock screen stays on top; its keys and
+ * text fade away, the bead blooms, and the screen melts open through a wide feathered fade centred
+ * on the PIN while the app floats up underneath. One easing curve, no hard edges.
+ */
+function UnlockReveal({ phase }: { phase: string }) {
+  const prev = useRef(phase);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (prev.current === 'locked' && phase === 'ready') {
+      setOpen(true);
+      navigator.vibrate?.(18);
+    }
+    prev.current = phase;
+  }, [phase]);
+  useLayoutEffect(() => {
+    if (!open || !ref.current) return;
+    const r = ref.current.querySelector('.pin-dots')?.getBoundingClientRect();
+    const x = r ? r.left + r.width / 2 : innerWidth / 2;
+    const y = r ? r.top + r.height / 2 : innerHeight / 2;
+    ref.current.style.setProperty('--x', `${x}px`);
+    ref.current.style.setProperty('--y', `${y}px`);
+    document.documentElement.classList.add('is-unlocking');
+    const t = setTimeout(() => {
+      setOpen(false);
+      document.documentElement.classList.remove('is-unlocking');
+    }, 1400);
+    return () => clearTimeout(t);
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div ref={ref} className="unlock-reveal" aria-hidden>
+      <div className="unlock-layer">
+        <LockScreen opening />
+      </div>
+    </div>
   );
 }

@@ -71,6 +71,10 @@ pub struct Status {
     locked: bool,
     pin_protected: bool,
     biometric_available: bool,
+    /// Read from the plaintext key file, so the lock screen knows before the database opens.
+    biometric_enabled: bool,
+    /// Known PIN length (6) or null for older PINs of unknown length.
+    pin_digits: Option<u8>,
     protection: String,
 }
 
@@ -95,13 +99,16 @@ pub fn vault_status(state: State<'_, VaultState>) -> R<Status> {
         locked: !open,
         pin_protected: pin,
         biometric_available: cfg!(mobile),
+        biometric_enabled: kf.as_ref().map(|k| k.biometric).unwrap_or(false),
+        pin_digits: kf.as_ref().filter(|k| k.pin && k.pin6).map(|_| 6),
         protection: protection_text(pin),
     })
 }
 
+/// New PINs are exactly 6 digits. Unlocking never checks this, so older 4–8 digit PINs keep working.
 fn valid_pin(pin: &str) -> R<()> {
-    if pin.len() < 4 || pin.len() > 8 || !pin.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(Error::Invalid("PIN must be 4–8 digits".into()));
+    if pin.len() != 6 || !pin.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(Error::Invalid("PIN must be 6 digits".into()));
     }
     Ok(())
 }
@@ -121,6 +128,7 @@ pub fn vault_create(state: State<'_, VaultState>, pin: Option<String>) -> R<()> 
             valid_pin(p)?;
             let (salt, wrapped) = keys::wrap_with_pin(&key, p)?;
             kf.pin = true;
+            kf.pin6 = true;
             kf.salt = Some(salt);
             kf.wrapped = Some(wrapped);
         }
@@ -292,9 +300,12 @@ pub fn vault_set_pin(
         keys::device_load(&state.dir, DEVICE_KEY)?
             .ok_or_else(|| Error::Crypto("device key missing".into()))?
     };
+    // The database key never changes, so fingerprint unlock survives a PIN change;
+    // it only goes when the PIN is removed (fingerprint needs a PIN behind it).
+    let keep_bio = kf.biometric && new_pin.is_some();
     let mut next = KeyFile {
         version: 1,
-        biometric: false,
+        biometric: keep_bio,
         ..Default::default()
     };
     match new_pin.as_deref() {
@@ -302,6 +313,7 @@ pub fn vault_set_pin(
             valid_pin(p)?;
             let (salt, wrapped) = keys::wrap_with_pin(&key, p)?;
             next.pin = true;
+            next.pin6 = true;
             next.salt = Some(salt);
             next.wrapped = Some(wrapped);
             keys::write_key_file(&state.dir, &next)?;
@@ -312,8 +324,9 @@ pub fn vault_set_pin(
             keys::write_key_file(&state.dir, &next)?;
         }
     }
-    // Changing protection always disables biometric until re-enabled.
-    keys::device_delete(&state.dir, BIO_KEY)?;
+    if !keep_bio {
+        keys::device_delete(&state.dir, BIO_KEY)?;
+    }
     Ok(true)
 }
 

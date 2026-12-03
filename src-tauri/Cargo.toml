@@ -35,6 +35,13 @@ keyring = { version = "3", features = ["windows-native"] }
 
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 tauri-plugin-biometric = "2"
+# Android updates: open the new APK from GitHub Releases.
+tauri-plugin-opener = "2"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# Desktop updates: signed in-place install from GitHub Releases, then restart.
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 
 [profile.release]
 codegen-units = 1
